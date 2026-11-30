@@ -6,12 +6,58 @@
          }"
          @mouseenter="openDrawer"
          @mouseleave="closeDrawer">
-      <div class="menuTitle" :class="getMenuTitleClassNmae">
+      <div class="menuTitle" :class="[getMenuTitleClassNmae, { 'is-collapsed': isCollapse }]">
         <div v-if="isCollapse" class="brandArt brandArtMini" :title="platformName">颐邦<br />小源</div>
         <div v-else class="brandArt" :title="platformName">
           <span class="brandArtMain">{{ brandMain }}</span>
           <span class="brandArtSub">{{ brandSub }}</span>
         </div>
+
+        <!-- 头像：固定在抽屉顶部右上角，所有页面常驻 -->
+        <el-popover
+          v-model:visible="userMenuVisible"
+          placement="right-start"
+          :width="pxToRem(240)"
+          popper-class="photoPanel photoPanelWithTheme"
+          trigger="click"
+        >
+          <div class="panelDiv">
+            <div class="panelUser">
+              <span class="panelUserName" :title="userStore.username">{{ userStore.username }}</span>
+              <span class="panelUserRole">{{ userRoleLabel }}</span>
+            </div>
+            <!-- 外观风格：明亮 / 暖色 / 深色（两端都提供） -->
+            <div class="themeBlock">
+              <div class="themeBlockTitle">外观风格</div>
+              <div class="themeOptions">
+                <span
+                  v-for="item in THEME_OPTIONS"
+                  :key="item.value"
+                  class="themeOption"
+                  :class="{ 'is-active': modeStore.mode === item.value }"
+                  @click="switchTheme(item.value)"
+                >
+                  <i class="themeDot" :style="{ background: item.dot }"></i>
+                  {{ item.label }}
+                </span>
+              </div>
+            </div>
+            <ul>
+              <li
+                v-for="(item, index) in userOperationList"
+                :key="index"
+                @click="selectLi(item.value)"
+              >
+                {{ item.name }}
+              </li>
+            </ul>
+          </div>
+          <template #reference>
+            <div class="headerInfo" title="账户、外观与个人中心">
+              <el-avatar :src="userDefaultImg" />
+            </div>
+          </template>
+        </el-popover>
       </div>
       <el-scrollbar height="100%">
         <!-- <transition :duration="{ enter: 800, leave: 100 }"> -->
@@ -87,49 +133,6 @@
         </div>
         <div class="notice" v-show="isCollapse&&Number(tobeDoneStore.tobeDoneNum?.todoTotalNum)">{{`${tobeDoneStore.tobeDoneNum?.todoTotalNum>99?'99+':(tobeDoneStore.tobeDoneNum?.todoTotalNum)||0}`}}</div>
       </div> -->
-      <footer class="homeFooter" :class="isCollapse ? '' : 'homeFooter-expand'">
-        <el-popover
-          placement="right-end"
-          :width="pxToRem(240)"
-          popper-class="photoPanel photoPanelWithTheme"
-          trigger="click"
-          ref="myPopover"
-        >
-          <div class="panelDiv">
-            <!-- 外观风格：明亮 / 暖色 / 深色（两端都提供） -->
-            <div class="themeBlock">
-              <div class="themeBlockTitle">外观风格</div>
-              <div class="themeOptions">
-                <span
-                  v-for="item in THEME_OPTIONS"
-                  :key="item.value"
-                  class="themeOption"
-                  :class="{ 'is-active': modeStore.mode === item.value }"
-                  @click="switchTheme(item.value)"
-                >
-                  <i class="themeDot" :style="{ background: item.dot }"></i>
-                  {{ item.label }}
-                </span>
-              </div>
-            </div>
-            <ul>
-              <li
-                v-for="(item, index) in userOperationList"
-                :key="index"
-                @click="selectLi(item.value)"
-              >
-                {{ item.name }}
-              </li>
-            </ul>
-          </div>
-          <template #reference>
-            <div class="headerInfo" title="点击配置外观风格">
-              <el-avatar :src="userDefaultImg" />
-            </div>
-          </template>
-        </el-popover>
-        <span class="name" :title="userStore.username" v-if="!isCollapse">{{ userStore.username }}</span>
-      </footer>
     </div>
   </el-drawer>
   <ProfileCenter v-model="profileDialogVisible" @edit-password="openChangePassword" />
@@ -175,7 +178,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { ElMessage } from 'element-plus'
 import { loginOut, changePassword } from '@/api/api_user'
-import { loginRouteByRole } from '@/utils/platform'
+import { loginRouteByRole, currentPlatformRole } from '@/utils/platform'
 import AsideComponent from '@/components/home/AsideComponent.vue'
 import projectLogo from '@/assets/ebondlogo.png'
 import projectLogoName from '@/assets/ebondlogo2.png'
@@ -187,7 +190,7 @@ import { useModeStore, THEME_OPTIONS } from '@/store/modeStore'
 import ProfileCenter from '@/components/home/profileCenter.vue'
 import { useMedicalStore } from '@/store/medicalStore'
 import { setFavicon } from '@/utils/setIco'
-import { onboardingState, ONBOARDING_STATUS } from '@/utils/onboarding'
+import { onboardingState, ONBOARDING_STATUS, isOnboardingApproved } from '@/utils/onboarding'
 // import { useTobeDoneStore } from '@/store/tobeDoneStore'
 // const tobeDoneStore = useTobeDoneStore()
 const medicalStore = useMedicalStore()
@@ -445,16 +448,17 @@ const closeDrawerBySelect = () => {
   isCollapse.value = true
 }
 onUnmounted(() => clearTimeout(drawerTimer))
-const userOperationList = ref([
-  {
-    name: '个人中心',
-    value: 0
-  },
-  {
-    name: '退出登录',
-    value: 1
+// 个人区菜单：入驻审核通过后，专家可在「个人中心」上方回看入驻申请表
+const userMenuVisible = ref(false)
+const userRoleLabel = computed(() => (currentPlatformRole() === 'admin' ? '管理后台' : '专家端'))
+const userOperationList = computed(() => {
+  const list = []
+  if (currentPlatformRole() !== 'admin' && isOnboardingApproved()) {
+    list.push({ name: '入驻申请表', value: 2 })
   }
-])
+  list.push({ name: '个人中心', value: 0 }, { name: '退出登录', value: 1 })
+  return list
+})
 const initPage = () => {
   // 存储当前路由信息
   userStore.setActiveRouter(active.value)
@@ -530,9 +534,10 @@ const switchTheme = (val) => {
 }
 
 const selectLi = async (value) => {
-  const myPopover = ref(null)
-  if (myPopover.value) {
-    myPopover.value.close()
+  userMenuVisible.value = false
+  if (value === 2) {
+    router.push({ name: 'onboardingAudit' })
+    return
   }
   if (value === 1) {
     window.sessionStorage.clear()
@@ -1173,10 +1178,46 @@ const submitForm = async(formEl) => {
 .homeMenu {
   .menuTitle {
     display: flex;
+    justify-content: space-between;
     align-items: center;
     height: 68px;
     padding: 0 18px;
     border-bottom: 1px solid var(--theme-border);
+    gap: 8px;
+
+    // 折叠为图标条时：品牌在上、头像在下，避免互相压住
+    &.is-collapsed {
+      flex-direction: column;
+      justify-content: center;
+      height: auto;
+      padding: 12px 8px;
+      gap: 8px;
+    }
+
+    .headerInfo {
+      display: flex;
+      align-items: center;
+      flex: none;
+      cursor: pointer;
+
+      :deep(.el-avatar) {
+        width: 34px;
+        height: 34px;
+        border: 2px solid var(--theme-card);
+        box-shadow: 0 2px 8px rgba(31, 58, 105, 0.14);
+        transition: box-shadow 0.2s ease, transform 0.2s ease;
+      }
+
+      &:hover :deep(.el-avatar) {
+        box-shadow: 0 4px 14px rgba(31, 58, 105, 0.24);
+        transform: translateY(-1px);
+      }
+    }
+
+    &.is-collapsed .headerInfo :deep(.el-avatar) {
+      width: 30px;
+      height: 30px;
+    }
 
     .brandArt {
       display: flex;

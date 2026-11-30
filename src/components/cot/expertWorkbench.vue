@@ -391,7 +391,7 @@ const STATUS_DOT_COLOR = {
 const STATUS_TABS = [
   { key: 'ALL', label: '全部' },
   { key: 'UNSETTLED', label: '待申请' },
-  { key: 'PENDING_CONFIRM', label: '已申请' },
+  { key: 'PENDING_CONFIRM', label: '申请中' },
   { key: 'WAITING_EXPERT_CONFIRM', label: '待确认' },
   { key: 'WAITING_PAYMENT', label: '打款中' },
   { key: 'SETTLED', label: '已结清' },
