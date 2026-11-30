@@ -231,12 +231,12 @@
             </div>
             <div class="profileStats">
               <div class="pStat">
-                <span class="pStatLabel">历史累计病历</span>
-                <strong class="pStatNum">{{ historyCaseTotal }}<em>例</em></strong>
+                <span class="pStatLabel">累计标注病历数</span>
+                <strong class="pStatNum">{{ historyCaseTotal }}<em>份</em></strong>
               </div>
               <div class="pStat">
-                <span class="pStatLabel">待结算</span>
-                <strong class="pStatNum isWarn">{{ pendingCaseTotal }}<em>例</em></strong>
+                <span class="pStatLabel">累计标注时长</span>
+                <strong class="pStatNum">{{ annotateDurationText }}</strong>
               </div>
             </div>
             <div class="settleBar">
@@ -490,6 +490,22 @@ const ratioOf = (value) => (settleTotalCases.value ? value / settleTotalCases.va
 const pendingRatio = computed(() => ratioOf(pendingCaseTotal.value))
 const confirmRatio = computed(() => ratioOf(confirmCaseTotal.value))
 const doneRatio = computed(() => ratioOf(doneCaseTotal.value))
+
+// 累计标注时长：后端返回 annotateMinutes 时用真实值，演示环境按单份平均耗时估算
+const AVG_MINUTES_PER_RECORD = 12
+const annotateMinutesTotal = computed(() => {
+  const tracked = historyList.value.reduce((sum, row) => sum + (Number(row.annotateMinutes) || 0), 0)
+  if (tracked > 0) return tracked
+  return historyCaseTotal.value * AVG_MINUTES_PER_RECORD
+})
+// 展示为「1h24min」「45min」；不足 1 小时只显示分钟
+const annotateDurationText = computed(() => {
+  const minutes = Math.max(0, Math.round(annotateMinutesTotal.value))
+  const hour = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (!hour) return `${rest}min`
+  return `${hour}h${String(rest).padStart(2, '0')}min`
+})
 
 // 职称 / 科室 / 医院：优先取入驻申请里填的，演示环境回落到演示账号
 const profileSubText = computed(() => [
@@ -1726,6 +1742,7 @@ onUnmounted(() => {
 .pStatLabel {
   font-size: 12px;
   color: var(--theme-text-3);
+  white-space: nowrap;
 }
 
 .pStatNum {
