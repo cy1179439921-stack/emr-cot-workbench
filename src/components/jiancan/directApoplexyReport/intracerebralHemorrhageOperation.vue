@@ -160,7 +160,7 @@ const chartsOption = ref([
     // chartConfig: {
     //   ...lodash.cloneDeep(chartsConfigs.horizontalBarChartBasicOption),
     //   series: {
-    //     name: '病例数',
+    //     name: '病历数',
     //     type: 'bar',
     //     barWidth: echartsToPx(24),
     //     data: [],

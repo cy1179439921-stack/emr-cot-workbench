@@ -275,7 +275,7 @@ const evidenceList = computed(() => nodeData.value?.node_evidence_block?.mapped_
 // 证据质量标签
 const qualityLabel = computed(() => labelOf('evidence_quality', nodeData.value?.node_evidence_block?.evidence_quality))
 
-// 诊断编码 → 诊断名称（部分病例的标注值存的是 ICD 编码）
+// 诊断编码 → 诊断名称（部分病历的标注值存的是 ICD 编码）
 const diagnosisLabelMap = computed(() => {
   const basic = props.oriData?.basic_information || {}
   const map = {}

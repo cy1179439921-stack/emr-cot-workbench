@@ -126,7 +126,7 @@
                     <div class="taskFill" :style="{ width: progressPercent + '%' }" />
                   </div>
                   <div class="taskStats">
-                    <div class="taskStat"><b>{{ progressTotal }}</b><span>总病例</span></div>
+                    <div class="taskStat"><b>{{ progressTotal }}</b><span>总病历</span></div>
                     <div class="taskStat"><b class="isDone">{{ progressDone }}</b><span>已完成</span></div>
                     <div class="taskStat"><b class="isRest">{{ Math.max(progressTotal - progressDone, 0) }}</b><span>剩余</span></div>
                     <div class="taskStat taskStat--today"><b class="isToday">{{ progressToday }}</b><span>今日已完成</span></div>
@@ -181,8 +181,8 @@
             <template v-else-if="historyList.length > 0">
               <CommonTable class="singleTable historyTable" :data="filteredHistory">
                 <el-table-column prop="allocateId" label="任务 ID" min-width="190" />
-                <el-table-column prop="totalCount" label="总病例数" min-width="90" />
-                <el-table-column prop="completedCount" label="完成病例总数" min-width="100" />
+                <el-table-column prop="totalCount" label="总病历数" min-width="90" />
+                <el-table-column prop="completedCount" label="完成病历总数" min-width="100" />
                 <el-table-column label="结算状态" min-width="110">
                   <template #default="{ row }">
                     <span class="status-dot" :style="{ backgroundColor: STATUS_DOT_COLOR[row.settlementStatus] }" />
@@ -231,7 +231,7 @@
             </div>
             <div class="profileStats">
               <div class="pStat">
-                <span class="pStatLabel">历史累计病例</span>
+                <span class="pStatLabel">历史累计病历</span>
                 <strong class="pStatNum">{{ historyCaseTotal }}<em>例</em></strong>
               </div>
               <div class="pStat">

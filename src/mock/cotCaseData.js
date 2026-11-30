@@ -1,7 +1,7 @@
-// 真实病例演示数据：public/static 下的 ori_data（原始病历）与 anno_data（COT 标注）成对加载
+// 真实病历演示数据：public/static 下的 ori_data（原始病历）与 anno_data（COT 标注）成对加载
 // 说明：这批数据此前未被页面引用，标注详情页改版后作为演示数据源使用。
 
-// 演示病例清单（取中文版，与 ori_data / anno_data 文件名一一对应）
+// 演示病历清单（取中文版，与 ori_data / anno_data 文件名一一对应）
 export const CASE_LIST = [
   { key: 'case_02_colon_cancer', name: '直肠恶性肿瘤伴肝肺转移' },
   { key: 'case_04_gastric_cancer', name: '胃癌' },
@@ -10,12 +10,12 @@ export const CASE_LIST = [
   { key: 'case_05_sleep_disorder', name: '睡眠障碍' }
 ]
 
-// 病例加载缓存：同一病例只请求一次
+// 病历加载缓存：同一病历只请求一次
 const caseCache = new Map()
 
 const fetchJson = (path) => fetch(`${import.meta.env.BASE_URL}static/${path}`).then(res => res.json())
 
-// 按病例 key 加载原始病历与标注数据
+// 按病历 key 加载原始病历与标注数据
 export const loadCase = async (key) => {
   if (caseCache.has(key)) return caseCache.get(key)
   const [oriData, annoData] = await Promise.all([
@@ -27,7 +27,7 @@ export const loadCase = async (key) => {
   return payload
 }
 
-// 由病历 ID 稳定映射到某个演示病例，保证同一份病历每次打开看到同一病例
+// 由病历 ID 稳定映射到某个演示病历，保证同一份病历每次打开看到同一病历
 const pickCaseKey = (recordId) => {
   const text = String(recordId || '')
   let hash = 0
@@ -37,7 +37,7 @@ const pickCaseKey = (recordId) => {
   return CASE_LIST[hash % CASE_LIST.length].key
 }
 
-// 根据记录 ID 加载对应演示病例（找不到时按 hash 兜底，不会返回空）
+// 根据记录 ID 加载对应演示病历（找不到时按 hash 兜底，不会返回空）
 export const loadCaseByRecordId = (recordId) => loadCase(pickCaseKey(recordId))
 
 // ===================== 病历字段中文标签 =====================
@@ -93,7 +93,7 @@ export const FIELD_LABELS = {
   out_advice: '出院医嘱',
   // 病程记录
   course_time: '记录时间',
-  description: '病例特点',
+  description: '病历特点',
   diagnostic_basis: '诊断依据',
   differential_diagnosis: '鉴别诊断',
   plan: '诊疗计划',
@@ -210,7 +210,7 @@ export const RECORD_LAYOUT = {
     { title: '出院医嘱', type: 'listText', fields: ['out_advice'] }
   ],
   'course_record.first_record': [
-    { title: '病例特点', type: 'text', fields: ['description'] },
+    { title: '病历特点', type: 'text', fields: ['description'] },
     { title: '诊断依据', type: 'text', fields: ['diagnostic_basis'] },
     { title: '鉴别诊断', type: 'text', fields: ['differential_diagnosis'] },
     { title: '初步诊断', type: 'listText', fields: ['preliminary_diagnosis'] },

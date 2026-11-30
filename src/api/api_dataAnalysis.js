@@ -134,7 +134,7 @@ export const lagAdjustTrainFn = params => service.post('/analysis/dataOrganize/l
 // 滞后调整
 export const lagAdjustFn = params => service.post('/analysis/dataOrganize/lagAdjust', params)
 
-// 减残导入数据集，获取纳入指标病例数量
+// 减残导入数据集，获取纳入指标病历数量
 export const getIncludeCaseCount = (params) => service.post('/analysis/dataSet/getJcwMedicalNumber', params)
 
 // 获取AI智能分析结果

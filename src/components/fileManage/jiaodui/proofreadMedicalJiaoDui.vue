@@ -448,7 +448,7 @@ const cotFormData = ref()
 // 编辑前的数据快照（用于取消时恢复）
 const cotFormSnapshot = ref()
 
-// 演示病例数据：原始病历（ori_data）与 COT 标注（anno_data）
+// 演示病历数据：原始病历（ori_data）与 COT 标注（anno_data）
 const demoCase = ref({ oriData: {}, annoData: {}})
 
 provide('recordId', recordId)

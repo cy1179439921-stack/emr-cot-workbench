@@ -17,8 +17,8 @@ export const exportRecordRetry = (params) => service.post('/medical/exportRecord
 // export const derivationOfMedicalRecordIndexConditionTree = (params) => service.post('/medical/exportRecord/exportMedicalIndexExtractRecordByConditionTree', params)
 export const derivationOfMedicalRecordIndexConditionTree = (params) => service.post('/medical/exportRecord/exportQueueIndex', params)
 
-// 病例库普通导出验证数量
+// 病历库普通导出验证数量
 export const verifyQuantitymedical = params => service.post('/medical/exportRecord/exportRecordCheckByCommonFilter', params)
 
-// 病例库条件数导出验证数量
+// 病历库条件数导出验证数量
 export const conditionTreeverifyQuantitymedical = params => service.post('/medical/exportRecord/exportRecordCountByTree', params)

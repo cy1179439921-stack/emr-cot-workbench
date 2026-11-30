@@ -254,7 +254,7 @@ export const INVOICE_DEMO_LIST = SETTLEMENT_LIST.map((item, index) => ({
     : '',
   ...confirmStatusOf(item.settlementStatus),
   expertRejectReason: item.settlementStatus === 'REJECTED' ? (item.rejectReason || '') : '',
-  salaryNotes: [{ id: `S-${item.id}`, createTime: item.createTime, noteText: '按 35 元/例核算，已完成病例数已与标注记录核对一致。' }],
+  salaryNotes: [{ id: `S-${item.id}`, createTime: item.createTime, noteText: '按 35 元/例核算，已完成病历数已与标注记录核对一致。' }],
   remarkList: []
 }))
 

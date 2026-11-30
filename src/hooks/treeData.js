@@ -667,7 +667,7 @@ export function useTree(withRole, isCaseBase) {
       }
     })
     if (isCaseBase) {
-      // 病例库需要获取这两项枚举值
+      // 病历库需要获取这两项枚举值
       await getDiagnosisCodeList({
         pageNum: 1,
         pageSize: 50000

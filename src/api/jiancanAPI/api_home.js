@@ -43,7 +43,7 @@ export const collectMedicalRecord = (params) => service.post('/jcw/indexExtract/
 // 获取采集数量
 export const getCollectCount = (params) => service.post('/jcw/indexExtract/pull/count', params)
 
-// 删除病例接口
+// 删除病历接口
 export const deleteMedicalRecord = (params) => service.post('/jcw/indexExtract/del', params)
 
 // 重新识别接口

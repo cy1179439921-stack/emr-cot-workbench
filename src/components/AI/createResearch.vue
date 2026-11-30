@@ -288,7 +288,7 @@ const { initTreeData } = useTree(true)
 const step = ref(1)
 const steps = ref([
   {
-    name: '临床回顾性样本数据准备：查询病例数据',
+    name: '临床回顾性样本数据准备：查询病历数据',
     id: 1
   },
   {

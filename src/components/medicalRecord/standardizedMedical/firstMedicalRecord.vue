@@ -92,7 +92,7 @@ const fieldInfo = [
     ]
   },
   {
-    label: '病例特点',
+    label: '病历特点',
     key: 'description',
     component: 'singleDivArray'
   },

@@ -35,7 +35,7 @@ export const getSexDistribution = params => service.post('/medical/statistics/da
 // 年龄分布
 export const getAgeDistribution = params => service.post('/medical/statistics/dataBigScreen/home/record/age', params)
 
-// 病例类型
+// 病历类型
 export const getRecordTypeDistribution = params => service.post('/medical/statistics/dataBigScreen/home/record/type', params)
 
 // 就诊年份分布

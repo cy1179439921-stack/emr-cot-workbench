@@ -212,7 +212,7 @@ export default [
     children: [
       { label: '首次病程时间', value: 'course_time' },
       { label: '初步诊断', value: 'preliminary_diagnosis' },
-      { label: '病例特点', value: 'description' },
+      { label: '病历特点', value: 'description' },
       { label: '诊断依据', value: 'diagnostic_basis' },
       { label: '鉴别诊断', value: 'differential_diagnosis' },
       { label: '诊疗计划', value: 'plan' }

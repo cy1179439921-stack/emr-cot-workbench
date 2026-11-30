@@ -60,7 +60,7 @@ export const loadCotExportRecords = async () => {
               documentId: fileName(path).replace(/\.json$/i, ''),
               caseName: fileName(path).replace(/^case_/, '').replace(/\.json$/i, '').replace(/_/g, ' '),
               patientRef: context.patient_ref || '-',
-              patientName: `COT病例 ${context.patient_ref || '-'}`,
+              patientName: `COT病历 ${context.patient_ref || '-'}`,
               age: context.age,
               sex: context.sex === 'FEMALE' ? '女' : '男',
               specialty: data.specialty_context?.subspecialty_note || data.specialty_context?.specialty_category || '-',
