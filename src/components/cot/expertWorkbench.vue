@@ -236,7 +236,7 @@
               </div>
               <div class="pStat">
                 <span class="pStatLabel">累计标注时长</span>
-                <strong class="pStatNum">{{ annotateDurationText }}</strong>
+                <strong class="pStatNum isDuration">{{ annotateDurationText }}</strong>
               </div>
             </div>
             <div class="settleBar">
@@ -1755,6 +1755,18 @@ onUnmounted(() => {
     font-style: normal;
     font-size: 12px;
     color: var(--theme-text-3);
+  }
+
+  &.isDuration {
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.5px;
+  }
+
+  &.isDuration {
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.5px;
   }
 
   &.isWarn {
