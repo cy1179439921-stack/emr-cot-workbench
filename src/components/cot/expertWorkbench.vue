@@ -62,19 +62,18 @@
     <!-- ============ 已通过审核：正常首页 ============ -->
     <template v-else>
       <!-- 问候语：整行通栏，左右两栏从同一水平线开始，保证上下对齐 -->
-      <div class="wbGreeting">
-        <h2 class="wbGreetingTitle">{{ greeting }}，{{ displayName }}</h2>
-        <p class="wbGreetingTip">{{ greetingTip }}</p>
-      </div>
-
-      <!-- 可标注时段：一眼看清今天什么时候能标注 -->
-      <div class="annotateBar" :class="'is-' + annotateTime.status">
-        <span class="atbIcon"><i class="iconfont icon-shijian" /></span>
-        <div class="atbBody">
-          <p class="atbTitle">今日可标注时段<b>{{ annotateTime.todayText }}</b></p>
-          <p class="atbSub">{{ annotateTime.weekText }}</p>
+      <!-- 问候语 + 可标注时段：同一行，不额外占用高度 -->
+      <div class="wbGreetingRow">
+        <div class="wbGreeting">
+          <h2 class="wbGreetingTitle">{{ greeting }}，{{ displayName }}</h2>
+          <p class="wbGreetingTip">{{ greetingTip }}</p>
         </div>
-        <span class="atbTag">{{ ANNOTATE_STATUS_TEXT[annotateTime.status] }}</span>
+        <div class="annotateChip" :class="'is-' + annotateTime.status" :title="annotateTime.weekText">
+          <i class="iconfont icon-shijian" />
+          <span class="acLabel">今日可标注</span>
+          <b class="acTime">{{ annotateTime.todayText }}</b>
+          <span class="acTag">{{ ANNOTATE_STATUS_TEXT[annotateTime.status] }}</span>
+        </div>
       </div>
 
       <div class="wbLayout">
@@ -295,6 +294,7 @@ import { useUserStore } from '@/store/user'
 import { DEMO_USER } from '@/mock/demoUser'
 import textImg from '@/assets/textImg.png'
 import { WORKBENCH_PROGRESS, WORKBENCH_HISTORY, WORKBENCH_IN_PROGRESS } from '@/mock/demoModules'
+import { WORKBENCH_MESSAGES } from '@/mock/messageDemo'
 import { onboardingState, ONBOARDING_STATUS, ONBOARDING_STATUS_TEXT } from '@/utils/onboarding'
 import { getGreeting, getGreetingTip } from '@/utils/greeting'
 import { getAnnotateTimeState, ANNOTATE_STATUS_TEXT, ensureAnnotateTime } from '@/utils/annotateTime'
@@ -488,12 +488,7 @@ const profileSubText = computed(() => [
 ].filter(Boolean).join(' · '))
 
 // ============ 消息列表（演示数据） ============
-const messageList = ref([
-  { id: 'm1', type: 'task', icon: 'icon-renwujindu', title: '任务分配', desc: '有新的标注任务分配给您，请前往标注管理查看。', time: '10:24', routeName: 'medicalRecordPool' },
-  { id: 'm2', type: 'settle', icon: 'icon-jiesuan', title: '结算提醒', desc: '有一笔结算单待您确认，确认后进入打款流程。', time: '昨天', routeName: 'laborSettlement' },
-  { id: 'm3', type: 'sign', icon: 'icon-laowujiesuan', title: '签署通知', desc: '劳务协议已发起，请完成在线签署。', time: '昨天', routeName: 'laborSign' },
-  { id: 'm4', type: 'task', icon: 'icon-tishi-wancheng', title: '审核结果', desc: '您提交的标注已通过审核，辛苦了。', time: '11-24', routeName: '' }
-])
+const messageList = ref(WORKBENCH_MESSAGES)
 
 function goSettlement() {
   router.push({ name: 'laborSettlement' })
@@ -1161,8 +1156,17 @@ onUnmounted(() => {
 }
 
 /* ===================== 工作台：新版三栏版式 ===================== */
-.wbGreeting {
+.wbGreetingRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
   margin: 0 0 16px;
+  gap: 10px 16px;
+}
+
+.wbGreeting {
+  min-width: 0;
   padding: 0;
 }
 
@@ -1179,85 +1183,64 @@ onUnmounted(() => {
   color: var(--theme-text-3);
 }
 
-/* 今日可标注时段：轻量一条，不抢待办的视觉重量 */
-.annotateBar {
-  display: flex;
-  align-items: center;
-  margin: 0 0 16px;
-  padding: 12px 16px;
-  border: 1px solid var(--theme-border);
-  border-radius: 14px;
-  background: var(--theme-card);
-  gap: 12px;
-}
-
-.atbIcon {
-  display: flex;
-  justify-content: center;
+/* 今日可标注：收成一行胶囊，贴在问候语右侧 */
+.annotateChip {
+  display: inline-flex;
   align-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--theme-primary-soft);
-  font-size: 15px;
-  color: var(--theme-primary);
-}
+  height: 34px;
+  margin-top: 2px;
+  padding: 0 12px;
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  background: var(--theme-card);
+  font-size: 12.5px;
+  color: var(--theme-text-3);
+  gap: 7px;
 
-.atbBody {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  gap: 3px;
-}
-
-.atbTitle {
-  margin: 0;
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--theme-text);
-
-  b {
-    margin-left: 8px;
-    font-weight: 700;
-    font-size: 15px;
+  .iconfont {
+    font-size: 14px;
     color: var(--theme-primary);
-    font-variant-numeric: tabular-nums;
   }
 }
 
-.atbSub {
-  margin: 0;
-  font-size: 12.5px;
+.acLabel {
   color: var(--theme-text-3);
 }
 
-.atbTag {
-  flex: none;
-  padding: 4px 12px;
+.acTime {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--theme-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.acTag {
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--theme-fill);
-  font-weight: 600;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--theme-text-2);
 }
 
-.annotateBar.is-open .atbIcon {
-  background: var(--theme-success-soft);
-  color: var(--theme-success);
+.annotateChip.is-open {
+  border-color: var(--theme-success);
+
+  .iconfont,
+  .acTag {
+    color: var(--theme-success);
+  }
+
+  .acTag {
+    background: var(--theme-success-soft);
+  }
 }
 
-.annotateBar.is-open .atbTag {
-  background: var(--theme-success-soft);
-  color: var(--theme-success);
-}
-
-.annotateBar.is-before .atbTag,
-.annotateBar.is-after .atbTag,
-.annotateBar.is-closed .atbTag {
-  background: var(--theme-warning-soft, var(--theme-fill));
-  color: var(--theme-warning, var(--theme-text-2));
+.annotateChip.is-before .acTag,
+.annotateChip.is-after .acTag,
+.annotateChip.is-closed .acTag {
+  background: rgba(224, 138, 30, 0.12);
+  color: var(--theme-warning);
 }
 
 .wbLayout {

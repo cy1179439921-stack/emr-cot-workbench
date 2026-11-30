@@ -1,4 +1,85 @@
 <template>
+  <!-- 全平台固定顶栏：品牌 + 当前页 / 右侧风格切换、护眼、通知、头像 -->
+  <header class="topBar">
+    <div class="tbLeft">
+      <div class="tbBrand" :title="platformName">
+        <span class="tbBrandMain">{{ brandMain }}</span>
+        <span class="tbBrandSub">{{ brandSub }}</span>
+      </div>
+      <span class="tbDivider"></span>
+      <span class="tbPage">{{ platformShort }} / {{ pageTitle }}</span>
+    </div>
+
+    <div class="tbRight">
+      <div class="tbThemes">
+        <button
+          v-for="item in themeSwitchers"
+          :key="item.value"
+          type="button"
+          class="tbThemeBtn"
+          :class="{ 'is-active': modeStore.mode === item.value }"
+          @click="switchTheme(item.value)"
+        >
+          <i class="tbDot" :style="{ background: item.dot }"></i>
+          {{ item.label }}
+        </button>
+      </div>
+
+      <label class="tbEye">
+        <span>护眼</span>
+        <el-switch :model-value="modeStore.mode === 'warm'" size="small" @change="toggleEyeMode" />
+      </label>
+
+      <el-popover placement="bottom-end" :width="pxToRem(320)" popper-class="noticePanel" trigger="click">
+        <div class="noticeHead">
+          <span>消息通知</span>
+          <em>{{ messageList.length }} 条</em>
+        </div>
+        <ul class="noticeList">
+          <li v-for="item in messageList" :key="item.id" @click="handleMessage(item)">
+            <span class="noticeIcon" :class="'is-' + item.type"><i class="iconfont" :class="item.icon"></i></span>
+            <div class="noticeBody">
+              <p class="noticeTitle">【{{ item.title }}】</p>
+              <p class="noticeDesc">{{ item.desc }}</p>
+            </div>
+            <span class="noticeTime">{{ item.time }}</span>
+          </li>
+        </ul>
+        <template #reference>
+          <button class="tbIconBtn" type="button" title="消息通知">
+            <i class="iconfont icon-xiaoxi"></i>
+            <em v-if="messageList.length" class="tbBadge">{{ messageList.length }}</em>
+          </button>
+        </template>
+      </el-popover>
+
+      <el-popover
+        v-model:visible="userMenuVisible"
+        placement="bottom-end"
+        :width="pxToRem(190)"
+        popper-class="photoPanel photoPanelWithTheme"
+        trigger="click"
+      >
+        <div class="panelDiv">
+          <div class="panelUser">
+            <span class="panelUserName" :title="userStore.username">{{ userStore.username }}</span>
+            <span class="panelUserRole">{{ userRoleLabel }}</span>
+          </div>
+          <ul>
+            <li v-for="(item, index) in userOperationList" :key="index" @click="selectLi(item.value)">
+              {{ item.name }}
+            </li>
+          </ul>
+        </div>
+        <template #reference>
+          <div class="tbUser" title="账户与个人中心">
+            <el-avatar :size="30" :src="userDefaultImg" />
+            <span class="tbUserName">{{ userStore.username }}</span>
+          </div>
+        </template>
+      </el-popover>
+    </div>
+  </header>
   <el-drawer class="homeDrawer" :class="{'is-collapse': isCollapse}" v-model="drawer" modal-class="drawer-box" :modal="false" :with-header="false" direction="ltr" :close-on-click-modal="false">
     <div :class="{
            homeMenu:true,
@@ -6,59 +87,6 @@
          }"
          @mouseenter="openDrawer"
          @mouseleave="closeDrawer">
-      <div class="menuTitle" :class="[getMenuTitleClassNmae, { 'is-collapsed': isCollapse }]">
-        <div v-if="isCollapse" class="brandArt brandArtMini" :title="platformName">颐邦<br />小源</div>
-        <div v-else class="brandArt" :title="platformName">
-          <span class="brandArtMain">{{ brandMain }}</span>
-          <span class="brandArtSub">{{ brandSub }}</span>
-        </div>
-
-        <!-- 头像：固定在抽屉顶部右上角，所有页面常驻 -->
-        <el-popover
-          v-model:visible="userMenuVisible"
-          placement="right-start"
-          :width="pxToRem(240)"
-          popper-class="photoPanel photoPanelWithTheme"
-          trigger="click"
-        >
-          <div class="panelDiv">
-            <div class="panelUser">
-              <span class="panelUserName" :title="userStore.username">{{ userStore.username }}</span>
-              <span class="panelUserRole">{{ userRoleLabel }}</span>
-            </div>
-            <!-- 外观风格：明亮 / 暖色 / 深色（两端都提供） -->
-            <div class="themeBlock">
-              <div class="themeBlockTitle">外观风格</div>
-              <div class="themeOptions">
-                <span
-                  v-for="item in THEME_OPTIONS"
-                  :key="item.value"
-                  class="themeOption"
-                  :class="{ 'is-active': modeStore.mode === item.value }"
-                  @click="switchTheme(item.value)"
-                >
-                  <i class="themeDot" :style="{ background: item.dot }"></i>
-                  {{ item.label }}
-                </span>
-              </div>
-            </div>
-            <ul>
-              <li
-                v-for="(item, index) in userOperationList"
-                :key="index"
-                @click="selectLi(item.value)"
-              >
-                {{ item.name }}
-              </li>
-            </ul>
-          </div>
-          <template #reference>
-            <div class="headerInfo" title="账户、外观与个人中心">
-              <el-avatar :src="userDefaultImg" />
-            </div>
-          </template>
-        </el-popover>
-      </div>
       <el-scrollbar height="100%">
         <!-- <transition :duration="{ enter: 800, leave: 100 }"> -->
         <el-menu
@@ -179,6 +207,8 @@ import { useUserStore } from '@/store/user'
 import { ElMessage } from 'element-plus'
 import { loginOut, changePassword } from '@/api/api_user'
 import { loginRouteByRole, currentPlatformRole } from '@/utils/platform'
+import { captureShareCode } from '@/utils/shareCode'
+import { WORKBENCH_MESSAGES } from '@/mock/messageDemo'
 import AsideComponent from '@/components/home/AsideComponent.vue'
 import projectLogo from '@/assets/ebondlogo.png'
 import projectLogoName from '@/assets/ebondlogo2.png'
@@ -222,13 +252,6 @@ const darkMenuFoldLogo = ref(userStore.platInfo.darkMenuFoldLogo || projectLogo)
 const menuExpandLogo = ref(userStore.platInfo.menuExpandLogo || projectLogoName)
 const darkMenuExpandLogo = ref(userStore.platInfo.darkMenuExpandLogo || darkLogoName)
 
-// 认证登录的医院定制logo尺寸
-const getMenuTitleClassNmae = computed(() => {
-  if (localStorage.getItem('isAuthLogin')) {
-    return 'menuTitle2'
-  }
-  return ''
-})
 if (localStorage.getItem('isAuthLogin')) {
   menuFoldLogo.value = cdcLogo
   menuExpandLogo.value = cdcLogoName
@@ -451,6 +474,31 @@ onUnmounted(() => clearTimeout(drawerTimer))
 // 个人区菜单：入驻审核通过后，专家可在「个人中心」上方回看入驻申请表
 const userMenuVisible = ref(false)
 const userRoleLabel = computed(() => (currentPlatformRole() === 'admin' ? '管理后台' : '专家端'))
+// 顶栏只保留明亮 / 深色两个常用风格，暖色交给「护眼」开关
+const themeSwitchers = THEME_OPTIONS.filter((item) => item.value !== 'warm')
+const toggleEyeMode = (checked) => {
+  modeStore.setMode(checked ? 'warm' : 'light')
+}
+const platformShort = computed(() => (currentPlatformRole() === 'admin' ? '管理后台' : '专家端'))
+// 当前页面名：优先取路由配置里的 title，其次按菜单数据兜底
+const pageTitle = computed(() => {
+  const name = route.name
+  const fromRoutes = router.options.routes?.[1]?.children?.find((item) => item.name === name)
+  if (fromRoutes?.title) return fromRoutes.title
+  const fromMenu = list.value.find(
+    (item) => item.name === name || (item.children || []).some((child) => child.name === name)
+  )
+  return fromMenu?.title || route.meta?.title || '首页'
+})
+// 消息通知与首页消息列表同源
+const messageList = ref(WORKBENCH_MESSAGES)
+const handleMessage = (item) => {
+  if (!item?.routeName) {
+    ElMessage.info('这条消息已处理，无更多操作')
+    return
+  }
+  router.push({ name: item.routeName })
+}
 const userOperationList = computed(() => {
   const list = []
   if (currentPlatformRole() !== 'admin' && isOnboardingApproved()) {
@@ -536,7 +584,11 @@ const switchTheme = (val) => {
 const selectLi = async (value) => {
   userMenuVisible.value = false
   if (value === 2) {
-    router.push({ name: 'onboardingAudit' })
+    // 另起浏览器标签页查看入驻申请表，公网环境需带上 sharecode
+    const { href } = router.resolve({ name: 'onboardingAudit' })
+    const code = captureShareCode()
+    const url = code ? `${href}${href.includes('?') ? '&' : '?'}sharecode=${encodeURIComponent(code)}` : href
+    window.open(url, '_blank', 'noopener')
     return
   }
   if (value === 1) {
@@ -1020,6 +1072,8 @@ const submitForm = async(formEl) => {
   position: initial !important;
 }
 .homeDrawer {
+  top: 56px !important;
+  height: calc(100% - 56px) !important;
   width: 224px !important;
   border-radius: 0 14px 14px 0;
   box-shadow: 6px 0 28px rgba(15, 26, 48, 0.16);
@@ -1176,6 +1230,8 @@ const submitForm = async(formEl) => {
 
 /* ===================== 新版侧边栏（品牌头 + 工作区分组） ===================== */
 .homeMenu {
+  padding-top: 10px;
+
   .menuTitle {
     display: flex;
     justify-content: space-between;
@@ -1292,5 +1348,269 @@ const submitForm = async(formEl) => {
     color: var(--theme-primary);
   }
 
+}
+</style>
+
+<style lang="scss">
+/* ===================== 全平台固定顶栏 ===================== */
+.topBar {
+  position: fixed;
+  z-index: 1998;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--theme-border);
+  background: var(--theme-card);
+}
+
+.tbLeft {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 14px;
+}
+
+.tbBrand {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.tbBrandMain {
+  font-family: 'STKaiti', 'KaiTi', 'Songti SC', 'PingFang SC', 'Microsoft YaHei', serif;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 2px;
+  color: var(--theme-text);
+}
+
+.tbBrandSub {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--theme-text-2);
+}
+
+.tbDivider {
+  width: 1px;
+  height: 18px;
+  background: var(--theme-border);
+}
+
+.tbPage {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--theme-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tbRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tbThemes {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--theme-fill);
+  gap: 2px;
+}
+
+.tbThemeBtn {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--theme-text-2);
+  gap: 5px;
+
+  &.is-active {
+    background: var(--theme-card);
+    box-shadow: 0 1px 4px rgba(31, 58, 105, 0.12);
+    font-weight: 600;
+    color: var(--theme-primary);
+  }
+}
+
+.tbDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.tbEye {
+  display: flex;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--theme-text-2);
+  gap: 6px;
+}
+
+.tbIconBtn {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 17px;
+  color: var(--theme-text-2);
+
+  &:hover {
+    border-color: var(--theme-border);
+    background: var(--theme-fill);
+    color: var(--theme-primary);
+  }
+}
+
+.tbBadge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ff4e4e;
+  font-style: normal;
+  font-size: 10px;
+  line-height: 15px;
+  color: #fff;
+  text-align: center;
+}
+
+.tbUser {
+  display: flex;
+  align-items: center;
+  padding: 3px 6px 3px 3px;
+  border-radius: 999px;
+  cursor: pointer;
+  gap: 8px;
+
+  &:hover {
+    background: var(--theme-fill);
+  }
+}
+
+.tbUserName {
+  overflow: hidden;
+  max-width: 96px;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: var(--theme-text);
+  white-space: nowrap;
+}
+
+/* 顶栏消息通知弹层 */
+.el-popover.noticePanel {
+  padding: 0 !important;
+  border-radius: 12px;
+
+  .noticeHead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--theme-border);
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--theme-text);
+
+    em {
+      font-style: normal;
+      font-weight: 400;
+      font-size: 12px;
+      color: var(--theme-text-3);
+    }
+  }
+
+  .noticeList {
+    max-height: 320px;
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      gap: 10px;
+
+      &:hover {
+        background: var(--theme-fill);
+      }
+    }
+  }
+
+  .noticeIcon {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--theme-primary-soft);
+    font-size: 14px;
+    color: var(--theme-primary);
+
+    &.is-settle {
+      background: var(--theme-success-soft);
+      color: var(--theme-success);
+    }
+
+    &.is-sign {
+      background: var(--theme-fill);
+      color: var(--theme-text-2);
+    }
+  }
+
+  .noticeBody {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .noticeTitle {
+    margin: 0;
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--theme-text);
+  }
+
+  .noticeDesc {
+    overflow: hidden;
+    margin: 3px 0 0;
+    text-overflow: ellipsis;
+    font-size: 12px;
+    color: var(--theme-text-3);
+    white-space: nowrap;
+  }
+
+  .noticeTime {
+    flex: none;
+    font-size: 11px;
+    color: var(--theme-text-3);
+  }
 }
 </style>

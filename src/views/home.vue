@@ -238,10 +238,11 @@ const toFirstRoute = () => {
 const UNVERIFIED_ALLOWED_ROUTE = ['expertWorkbench', 'onboardingAudit']
 // 平台按使用角色拆分为两端：专家端重交互体验，管理端重业务功能
 // 端别工具统一放 utils/platform.js，登录跳转（退出/失效）也要带端别
-const EXPERT_VISIBLE_MENU = ['expertWorkbench', 'onboardingAudit', 'medicalRecordProofreading', 'laborSign', 'laborSettlement']
+const EXPERT_VISIBLE_MENU = ['expertWorkbench', 'medicalRecordProofreading', 'laborSign', 'laborSettlement']
+// 入驻申请不再出现在专家端菜单，仅通过顶栏头像「入驻申请表」新标签页进入
 const ADMIN_VISIBLE_MENU = ['dataBoard', 'proofreadingManagement', 'checkInAuditManage', 'contractManagement', 'invoiceManagement', 'manage']
 // 专家端流程页在管理端登录下不可直达，统一回管理端首屏
-const expertOnlyRouteNames = [...EXPERT_VISIBLE_MENU]
+const expertOnlyRouteNames = [...EXPERT_VISIBLE_MENU, 'onboardingAudit']
 // 浏览器标签按端显示名称
 document.title = currentPlatformRole() === 'admin' ? '颐邦小源医学专家平台管理后台' : '颐邦小源医学专家平台'
 const redirectIfNotVerified = () => {
@@ -374,8 +375,11 @@ if (token) {
 <style scoped lang="scss">
 .home {
   display: flex;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
+  // 固定顶栏高度
+  padding-top: 56px;
   &.darkTheme {
     background: radial-gradient(circle at center, #1d2656 0%, #04020f 65%);
     :deep(.homeDrawer) {
