@@ -488,8 +488,22 @@ const router = createRouter({
 
 // 公网预览分享码保活：站内跳转会丢掉 ?sharecode=，这里每次切换后补回，
 // 保证地址栏始终是可分享的完整链接（缺失时网关会返回「链接不完整」）
-router.afterEach(() => {
+// 管理后台同理保留 ?platform=admin：端别一旦确定就写回地址，
+// 避免站内跳转丢参数后刷新/复制链接被误判成专家端。
+router.afterEach((to) => {
   keepShareCodeInUrl()
+  if (to.name === 'login') return
+  if (sessionStorage.getItem('cot-platform') !== 'admin') return
+  if (to.query.platform === 'admin') return
+  const params = new URLSearchParams(window.location.search)
+  const sharecode = params.get('sharecode')
+  router
+    .replace({
+      path: to.path,
+      query: { ...to.query, ...(sharecode ? { sharecode } : {}), platform: 'admin' },
+      hash: to.hash
+    })
+    .catch(() => {})
 })
 
 // 路由错误拦截：动态导入模块失败时提示更新

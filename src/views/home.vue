@@ -71,7 +71,7 @@ import router from '@/router'
 import { useMedicalStore } from '@/store/medicalStore'
 import { getToken } from '@/utils/crypto'
 import { onboardingState, ONBOARDING_STATUS } from '@/utils/onboarding'
-import { currentPlatformRole, loginRouteByRole } from '@/utils/platform'
+import { currentPlatformRole, loginRouteByRole, resolvePlatform } from '@/utils/platform'
 import _ from 'lodash'
 // import { useTobeDoneStore } from '@/store/tobeDoneStore'
 const medicalStore = useMedicalStore()
@@ -234,7 +234,8 @@ const toFirstRoute = () => {
   //   router.push({ path: routerArr.value[0].path })
   // }
 }
-// 入驻审核未通过时，只允许访问「首页」与「入驻审核」
+// 入驻审核未通过时：左侧菜单只留首页，但路由仍放行入驻申请（从头像进入）
+const UNVERIFIED_MENU = ['expertWorkbench']
 const UNVERIFIED_ALLOWED_ROUTE = ['expertWorkbench', 'onboardingAudit']
 // 平台按使用角色拆分为两端：专家端重交互体验，管理端重业务功能
 // 端别工具统一放 utils/platform.js，登录跳转（退出/失效）也要带端别
@@ -282,11 +283,17 @@ watch(
 )
 // 加载时请求页面列表
 const init = async () => {
+  // 先把地址里的端别落到当前标签页会话，后续站内跳转不再依赖 URL 参数
+  resolvePlatform()
   if (!userStore.needCheckPermission) {
     // 按角色在菜单数据源头裁剪，主菜单与独立菜单组一起收敛
     const role = currentPlatformRole()
-    if (role === 'expert') {
+    // 先进驻：未通过审核时左侧只留首页，入驻申请从顶栏头像进入
+    const verified = onboardingState.status === ONBOARDING_STATUS.APPROVED
+    if (role === 'expert' && verified) {
       routerArr.value = routerArr.value.filter(item => EXPERT_VISIBLE_MENU.includes(item.name))
+    } else if (role === 'expert' || role === 'newbie') {
+      routerArr.value = routerArr.value.filter(item => UNVERIFIED_MENU.includes(item.name))
     } else if (role === 'admin') {
       routerArr.value = routerArr.value.filter(item => ADMIN_VISIBLE_MENU.includes(item.name))
       // 管理端不承载专家流程页，直达时回管理端首屏

@@ -195,6 +195,7 @@ import loginBgDefault from '@/assets/login-bg2.png'
 import adminLoginBg from '@/assets/admin-login-bg.jpg'
 import loginText from '@/assets/loginText.png'
 import { setFavicon } from '@/utils/setIco'
+import { resolvePlatform, setLoginRole, setPlatform } from '@/utils/platform'
 import PrivacyPolicy from './PrivacyPolicy.vue'
 import UserAgreement from './UserAgreement.vue'
 
@@ -208,8 +209,10 @@ const loginForm = reactive({
   password: ''
 })
 
-// ===== 平台入口：?platform=admin 为管理后台登录，默认专家端 =====
-const loginPlatform = ref(new URLSearchParams(window.location.search).get('platform') === 'admin' ? 'admin' : 'expert')
+// ===== 平台入口 =====
+// 本地按端口区分（8080 专家端 / 8081 管理后台），产线按 ?platform=admin 区分。
+// 端别会写入当前标签页会话，站内后续跳转不再依赖地址参数，避免参数丢失后串端。
+const loginPlatform = ref(resolvePlatform())
 // 专家端沿用插画背景，管理后台用专门的淡蓝管理台背景图
 const loginDivStyle = computed(() => ({
   backgroundImage: `url(${loginPlatform.value === 'admin' ? adminLoginBg : loginBg.value})`
@@ -333,7 +336,8 @@ const doLogin = ({ account, role = 'newbie', displayName }) => {
   } else {
     approveApplication()
   }
-  localStorage.setItem('cot-login-role', role)
+  setLoginRole(role)
+  setPlatform(loginPlatform.value)
   // 重置入驻引导标记，保证每次登录首页都会提醒一次
   sessionStorage.removeItem('cot-onboard-landed')
   sessionStorage.removeItem('cot-onboard-guide-shown')

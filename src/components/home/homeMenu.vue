@@ -466,10 +466,6 @@ const closeDrawer = () => {
     isCollapse.value = true
   }, 200)
 }
-const closeDrawerBySelect = () => {
-  clearTimeout(drawerTimer)
-  isCollapse.value = true
-}
 onUnmounted(() => clearTimeout(drawerTimer))
 // 个人区菜单：入驻审核通过后，专家可在「个人中心」上方回看入驻申请表
 const userMenuVisible = ref(false)
@@ -501,8 +497,9 @@ const handleMessage = (item) => {
 }
 const userOperationList = computed(() => {
   const list = []
-  if (currentPlatformRole() !== 'admin' && isOnboardingApproved()) {
-    list.push({ name: '入驻申请表', value: 2 })
+  if (currentPlatformRole() !== 'admin') {
+    // 已通过审核看申请表（新标签页），未通过则是去填写/继续申请
+    list.push(isOnboardingApproved() ? { name: '入驻申请表', value: 2 } : { name: '入驻申请', value: 3 })
   }
   list.push({ name: '个人中心', value: 0 }, { name: '退出登录', value: 1 })
   return list
@@ -522,8 +519,7 @@ const initPage = () => {
 
 initPage()
 const selectMenuItem = (index, _, ele, aaa) => {
-  // 抽屉式菜单：点选后立即收起，避免遮挡刚打开的内容
-  closeDrawerBySelect()
+  // 点选菜单后保持展开：只有鼠标离开抽屉才收回图标条
   if (index === 'leakagePrevention') {
     window.open('https://10.31.0.97:31000/portal-login', 'PortalLoginWindow')
     isCollapse.value = !isCollapse.value
@@ -553,8 +549,7 @@ const selectMenuItem = (index, _, ele, aaa) => {
 //   router.push({ name: 'doubao' })
 // }
 const selectMedicalMenuItem = (index, type) => {
-  // 抽屉式菜单：点选后立即收起
-  closeDrawerBySelect()
+  // 点选菜单后保持展开：只有鼠标离开抽屉才收回图标条
   switch (type) {
     case 'patientHomePage':
       medicalStore.setActiveCurPatientDetail(index)
@@ -583,16 +578,21 @@ const switchTheme = (val) => {
 
 const selectLi = async (value) => {
   userMenuVisible.value = false
-  if (value === 2) {
-    // 另起浏览器标签页查看入驻申请表，公网环境需带上 sharecode
+  if (value === 2 || value === 3) {
     const { href } = router.resolve({ name: 'onboardingAudit' })
     const code = captureShareCode()
     const url = code ? `${href}${href.includes('?') ? '&' : '?'}sharecode=${encodeURIComponent(code)}` : href
-    window.open(url, '_blank', 'noopener')
+    // 已通过：另起标签页查看申请表；未通过：当前标签页直接去填写
+    if (value === 2) window.open(url, '_blank', 'noopener')
+    else router.push({ name: 'onboardingAudit' })
     return
   }
   if (value === 1) {
-    window.sessionStorage.clear()
+    // 先按当前端别算好要回哪个登录页，再清登录态（保留端别，避免被另一端带偏）
+    const loginTarget = loginRouteByRole()
+    sessionStorage.removeItem('cot-login-role')
+    sessionStorage.removeItem('cot-onboard-landed')
+    sessionStorage.removeItem('cot-onboard-guide-shown')
     // const isAuthLogin = window.sessionStorage.getItem('isAuthLogin')
     // if (isAuthLogin) {
     //   router.push({
@@ -601,8 +601,7 @@ const selectLi = async (value) => {
     // } else {
     const res = await loginOut({})
     if (res.code === 10000) {
-      // 按退出前的端别回对应登录页，管理后台不被送回专家端入口
-      router.push(loginRouteByRole())
+      router.push(loginTarget)
     }
     // }
 
