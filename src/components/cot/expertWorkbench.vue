@@ -79,35 +79,28 @@
 
       <div class="wbLayout">
         <div class="wbMain">
-          <!-- 待办工作：按清单展示，每项后面跟对应的操作入口 -->
-          <section class="panel todoPanel">
-            <header class="panelHead">
-              <h2 class="warmSectionTitle">待办工作</h2>
-              <span class="panelMeta">按清单逐项处理，状态会实时更新</span>
-            </header>
-
-            <ul class="todoList">
-              <li v-for="item in todoList" :key="item.key" class="todoItem">
+          <!-- 待办：三张卡片横向排布，数字与操作入口一眼可见 -->
+          <div class="todoCards">
+            <div v-for="item in todoCards" :key="item.key" class="todoCard" :class="'is-' + item.type">
+              <div class="todoCardMain">
                 <span class="todoIcon" :class="'is-' + item.type">
                   <i class="iconfont" :class="item.icon" />
                 </span>
-                <div class="todoText">
-                  <p class="todoTitle">
-                    <b>{{ item.count }}</b>{{ item.unit }}{{ item.label }}
-                  </p>
-                  <p class="todoSub">{{ item.desc }}</p>
+                <div class="todoCardText">
+                  <p class="todoCardNum">{{ item.count }}</p>
+                  <p class="todoCardLabel">{{ item.label }}</p>
                 </div>
                 <el-button
-                  class="todoAction"
+                  class="todoCardBtn"
                   :class="'is-' + item.type"
-                  :type="item.primary ? 'primary' : 'default'"
                   :disabled="item.count === 0"
                   @click="item.onClick">
-                  {{ item.action }}
+                  {{ item.action }} →
                 </el-button>
-              </li>
-            </ul>
-          </section>
+              </div>
+              <p class="todoCardHint">{{ item.desc }}</p>
+            </div>
+          </div>
 
           <!-- 当前任务 + 培训规范（规范收窄放右侧，当前任务不再占满整行） -->
           <div class="taskRow">
@@ -419,32 +412,20 @@ const statusTabs = computed(() => STATUS_TABS.map((tab) => ({
 })))
 const filteredHistory = computed(() => historyList.value.filter((row) => matchStatus(row, activeStatus.value)))
 
-// ============ 待办工作：签署协议 → 完成标注 → 申请结算 ============
-// 演示环境统一按 35 元/例估算任务金额，真实环境由结算单给出
-const UNIT_PRICE = 35
+// ============ 待办卡片：待标注 → 待申请 → 待确认 ============
 const settleTasks = computed(() => historyList.value.filter((row) => row.settlementStatus === 'UNSETTLED'))
-const settleAmountText = computed(() => {
-  const total = settleTasks.value.reduce((sum, row) => sum + (Number(row.completedCount) || 0) * UNIT_PRICE, 0)
-  return total.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-})
-
-// 待办清单：病历待标注 / 任务待结算 / 结算单待确认
 const pendingCaseCount = computed(() => Math.max(progressTotal.value - progressDone.value, 0))
 const confirmTasks = computed(() => historyList.value.filter((row) => row.settlementStatus === 'WAITING_EXPERT_CONFIRM'))
 
-const todoList = computed(() => [
+const todoCards = computed(() => [
   {
     key: 'annotate',
-    type: 'task',
+    type: 'annotate',
     icon: 'icon-renwujindu',
     count: pendingCaseCount.value,
-    unit: ' 份',
-    label: '病历待标注',
-    desc: pendingCaseCount.value
-      ? '当前批次还没标注完，完成后会自动进入复核'
-      : '当前批次的病历已全部标注完成',
+    label: '待标注',
     action: '去标注',
-    primary: true,
+    desc: '当前批次还有病历待完成，完成后将自动进入复核',
     onClick: goAnnotation
   },
   {
@@ -452,13 +433,9 @@ const todoList = computed(() => [
     type: 'settle',
     icon: 'icon-jiesuan',
     count: settleTasks.value.length,
-    unit: ' 个',
-    label: '任务待结算',
-    desc: settleTasks.value.length
-      ? `已完成任务可申请结算，合计约 ¥${settleAmountText.value}，支持一次申请多个`
-      : '暂无待申请的任务',
+    label: '待申请',
     action: '去结算',
-    primary: false,
+    desc: '已完成任务可申请结算，支持一次申请多个',
     onClick: goSettlement
   },
   {
@@ -466,13 +443,9 @@ const todoList = computed(() => [
     type: 'confirm',
     icon: 'icon-jiesuandan',
     count: confirmTasks.value.length,
-    unit: ' 份',
-    label: '结算单待确认',
-    desc: confirmTasks.value.length
-      ? '确认结算金额后进入打款流程'
-      : '暂无待确认的结算单',
+    label: '待确认',
     action: '去确认',
-    primary: false,
+    desc: '确认结算金额后进入打款流程',
     onClick: goSettlement
   }
 ])
@@ -1302,35 +1275,27 @@ onUnmounted(() => {
   gap: 16px;
 }
 
-/* 待办工作：清单式 */
-.todoPanel {
+/* 待办：三卡横向排布 */
+.todoCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.todoCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid var(--theme-border);
+  border-radius: 14px;
   background: var(--theme-card);
 }
 
-.todoList {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.todoItem {
+.todoCardMain {
   display: flex;
   align-items: center;
-  padding: 13px 0;
-  border-top: 1px solid var(--theme-border);
-  gap: 14px;
-
-  &:first-child {
-    padding-top: 0;
-    border-top: none;
-  }
-
-  &:last-child {
-    padding-bottom: 0;
-  }
+  padding: 16px 16px 14px;
+  gap: 12px;
 }
 
 .todoIcon {
@@ -1338,71 +1303,79 @@ onUnmounted(() => {
   justify-content: center;
   align-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   background: var(--theme-primary-soft);
-  font-size: 17px;
+  font-size: 18px;
   color: var(--theme-primary);
 
-  &.is-settle {
+  &.is-annotate {
     background: rgba(224, 138, 30, 0.12);
     color: var(--theme-warning);
   }
 
-  &.is-confirm {
+  &.is-settle {
     background: var(--theme-success-soft);
     color: var(--theme-success);
   }
 }
 
-.todoText {
+.todoCardText {
   flex: 1;
   min-width: 0;
 }
 
-.todoTitle {
-  display: flex;
-  align-items: baseline;
+.todoCardNum {
   margin: 0;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.1;
   color: var(--theme-text);
-  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
 
-  b {
-    font-weight: 700;
-    font-size: 20px;
-    line-height: 1;
+.todoCardLabel {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--theme-text-2);
+}
+
+.todoCardBtn {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border-color: var(--theme-primary-border);
+  background: var(--theme-card);
+  font-size: 13px;
+  color: var(--theme-primary);
+
+  &:hover,
+  &:focus {
+    border-color: var(--theme-primary);
+    background: var(--theme-primary-soft);
     color: var(--theme-primary);
-    font-variant-numeric: tabular-nums;
+  }
+
+  &.is-disabled,
+  &.is-disabled:hover {
+    border-color: var(--theme-border);
+    background: var(--theme-card);
+    color: var(--theme-text-3);
   }
 }
 
-.todoSub {
+.todoCardHint {
   overflow: hidden;
-  margin: 5px 0 0;
+  margin: 0;
+  padding: 9px 16px;
+  border-top: 1px solid var(--theme-border);
+  background: var(--theme-fill);
   text-overflow: ellipsis;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--theme-text-3);
   white-space: nowrap;
-}
-
-.todoAction {
-  flex: none;
-  min-width: 92px;
-  height: 34px;
-  border-radius: 8px;
-  font-size: 13px;
-
-  &.is-settle:not(.el-button--primary) {
-    border-color: rgba(224, 138, 30, 0.45);
-    color: var(--theme-warning);
-  }
-
-  &.is-confirm:not(.el-button--primary) {
-    border-color: rgba(4, 162, 115, 0.4);
-    color: var(--theme-success);
-  }
 }
 
 /* 标注培训与操作规范：收窄放右侧 */
