@@ -76,7 +76,7 @@ const routes = [
       {
         name: 'medicalRecordProofreading',
         path: '/medicalRecordProofreading',
-        title: 'COT标注',
+        title: '标注工作台',
         type: 0,
         icon: 'icon-COTbiaozhu-copy',
         component: () => import('../components/cot/cotAnnotationPage.vue')

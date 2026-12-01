@@ -335,7 +335,7 @@ export const SYSTEM_ROLE_ROWS = [
 
 // 功能权限树（扁平结构，父节点 parentId='0'）
 export const SYSTEM_MENU_TREE_FLAT = [
-  { id: 'M1', parentId: '0', name: 'COT标注', groupName: '基础模块', groupSort: 1, sort: 1 },
+  { id: 'M1', parentId: '0', name: '标注工作台', groupName: '基础模块', groupSort: 1, sort: 1 },
   { id: 'M1-1', parentId: 'M1', name: '查看病历', sort: 1 },
   { id: 'M1-2', parentId: 'M1', name: '开始校对', sort: 2 },
   { id: 'M1-3', parentId: 'M1', name: '暂存与提交', sort: 3 },
