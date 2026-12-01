@@ -91,13 +91,6 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column prop="resume" label="简历" :min-width="echartsToPx(80)">
-              <template #default="scope">
-                <span class="resumeCell" :class="{ 'is-empty': !scope.row.resume }">
-                  {{ scope.row.resume && scope.row.resume.name ? '已上传' : '未上传' }}
-                </span>
-              </template>
-            </el-table-column>
             <el-table-column prop="submittedAt" label="提交时间" :min-width="echartsToPx(150)"></el-table-column>
             <el-table-column prop="reviewedAt" label="审核时间" :min-width="echartsToPx(150)"></el-table-column>
             <el-table-column label="操作" fixed="right" :min-width="echartsToPx(300)">
@@ -711,15 +704,6 @@ onMounted(() => {
     .statusDot1 { background: #f59f0c; }
     .statusDot2 { background: #04a273; }
     .statusDot3 { background: #ff4e4e; }
-
-    .resumeCell {
-      font-size: 13px;
-      color: #04a273;
-
-      &.is-empty {
-        color: var(--theme-text-3);
-      }
-    }
   }
 }
 
