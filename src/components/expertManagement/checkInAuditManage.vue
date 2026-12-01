@@ -182,7 +182,7 @@
       </template>
     </el-dialog>
 
-    <!-- 编辑账户弹窗：只维护账户基础信息，不含「科室负责人」 -->
+    <!-- 编辑账户弹窗：只维护账户基础信息（昵称/账号/手机号/医院/科室） -->
     <el-dialog
       title="编辑"
       v-model="editDialogVisible"
@@ -191,8 +191,8 @@
       :close-on-click-modal="false"
     >
       <el-form ref="editFormRef" :model="editForm" :rules="editRules" label-width="130px" class="editAccountForm">
-        <el-form-item label="姓名" prop="name">
-          <el-input v-model.trim="editForm.name" maxlength="30" show-word-limit placeholder="请输入姓名" />
+        <el-form-item label="昵称" prop="name">
+          <el-input v-model.trim="editForm.name" maxlength="30" show-word-limit placeholder="请输入昵称" />
         </el-form-item>
         <el-form-item label="账号ID" prop="account">
           <el-input v-model.trim="editForm.account" maxlength="30" show-word-limit placeholder="请输入账号ID" />
@@ -215,14 +215,6 @@
             class="fullWidth"
             style="width: 100%"
           />
-        </el-form-item>
-        <el-form-item label="角色" prop="roles">
-          <el-select v-model="editForm.roles" multiple placeholder="请选择角色" class="fullWidth">
-            <el-option v-for="item in roleOptions" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-switch v-model="editForm.enabled" inline-prompt active-text="启用" inactive-text="停用" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -424,10 +416,6 @@ const ensureDeptPath = (name) => {
   extraDepts.value = [...extraDepts.value, { parent, name }]
   return [parent, name]
 }
-const roleOptions = [
-  { label: '专家端', value: 'expert' },
-  { label: '管理后台', value: 'admin' }
-]
 const getSectionListInCascadeFn = () => {
   getSectionListInCascade().then(res => {
     if (res.code === 10000) {
@@ -598,16 +586,13 @@ const editForm = reactive({
   account: '',
   phone: '',
   hospitalName: '',
-  department: [],
-  roles: ['expert'],
-  enabled: true
+  department: []
 })
 const editRules = {
-  name: [{ required: true, message: '请填写姓名', trigger: 'blur' }],
+  name: [{ required: true, message: '请填写昵称', trigger: 'blur' }],
   account: [{ required: true, message: '请填写账号ID', trigger: 'blur' }],
   hospitalName: [{ required: true, message: '请选择医院名称', trigger: 'change' }],
-  department: [{ required: true, type: 'array', message: '请选择科室类别-名称', trigger: 'change' }],
-  roles: [{ required: true, type: 'array', message: '请选择角色', trigger: 'change' }]
+  department: [{ required: true, type: 'array', message: '请选择科室类别-名称', trigger: 'change' }]
 }
 const openEditAccount = (row) => {
   editingRow.value = row
@@ -616,8 +601,6 @@ const openEditAccount = (row) => {
   editForm.phone = row.phone || ''
   editForm.hospitalName = row.hospitalName || ''
   editForm.department = ensureDeptPath(row.department)
-  editForm.roles = row.roles?.length ? [...row.roles] : ['expert']
-  editForm.enabled = row.enabled !== false
   editDialogVisible.value = true
   editFormRef.value?.clearValidate?.()
 }
@@ -631,9 +614,7 @@ const confirmEditAccount = () => {
         name: editForm.name,
         account: editForm.account,
         hospitalName: editForm.hospitalName,
-        department,
-        roles: [...editForm.roles],
-        enabled: editForm.enabled
+        department
       }
     }
     editDialogVisible.value = false
