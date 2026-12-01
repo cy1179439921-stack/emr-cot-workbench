@@ -91,6 +91,11 @@
                 </div>
               </template>
             </el-table-column>
+            <el-table-column label="注册时间" :min-width="echartsToPx(150)">
+              <template #default="scope">
+                {{ scope.row.registeredAt || scope.row.registerTime || scope.row.createTime || scope.row.createdAt || '-' }}
+              </template>
+            </el-table-column>
             <el-table-column prop="submittedAt" label="提交时间" :min-width="echartsToPx(150)"></el-table-column>
             <el-table-column prop="reviewedAt" label="审核时间" :min-width="echartsToPx(150)"></el-table-column>
             <el-table-column label="操作" fixed="right" :min-width="echartsToPx(300)">
