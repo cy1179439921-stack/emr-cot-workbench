@@ -27,6 +27,7 @@ export const ONBOARDING_DEMO_LIST = [
   {
     id: 'ONB202611200001',
     name: '李文博',
+    nickname: '文博医生',
     phone: '13800138001',
     titleLevel: '主任医师',
     hospitalName: '滕州市中心人民医院',
@@ -50,6 +51,7 @@ export const ONBOARDING_DEMO_LIST = [
   {
     id: 'ONB202611200002',
     name: '周敏',
+    nickname: '周医生',
     phone: '13900139002',
     titleLevel: '主治医师',
     hospitalName: '枣庄市立医院',
@@ -73,6 +75,7 @@ export const ONBOARDING_DEMO_LIST = [
   {
     id: 'ONB202611180003',
     name: '陈立新',
+    nickname: '立新医生',
     phone: '13700137003',
     titleLevel: '副主任医师',
     hospitalName: '枣庄矿业集团中心医院',
@@ -96,6 +99,7 @@ export const ONBOARDING_DEMO_LIST = [
   {
     id: 'ONB202611160004',
     name: '王雅楠',
+    nickname: '雅楠医生',
     phone: '13600136004',
     titleLevel: '初级医师',
     hospitalName: '滕州市中医医院',
@@ -119,6 +123,7 @@ export const ONBOARDING_DEMO_LIST = [
   {
     id: 'ONB202611140005',
     name: '孙浩',
+    nickname: '孙浩医生',
     phone: '13500135005',
     titleLevel: '主治医师',
     hospitalName: '枣庄市妇幼保健院',
@@ -143,6 +148,7 @@ export const ONBOARDING_DEMO_LIST = [
     // 已注册账号但还没提交资质：列表展示「未提交审核」，用于演示该状态
     id: 'ONB202611250006',
     name: '刘畅',
+    nickname: '畅畅医生',
     phone: '13300133006',
     titleLevel: '主治医师',
     hospitalName: '枣庄市中医医院',
@@ -172,6 +178,7 @@ export const ONBOARDING_DEMO_LIST = [
 const SELF_FALLBACK = {
   ...ONBOARDING_DEMO_LIST[0],
   name: DEMO_USER.userName,
+  nickname: `${DEMO_USER.userName.slice(1)}医生`,
   phone: '13800136621',
   idCardNo: DEMO_USER.idCard,
   titleLevel: '主治医师',
@@ -190,6 +197,7 @@ const buildSelfApplication = () => {
     id: 'SELF',
     isSelf: true,
     name: f.name || SELF_FALLBACK.name,
+    nickname: f.nickname || SELF_FALLBACK.nickname,
     phone: f.phone || SELF_FALLBACK.phone,
     titleLevel: f.titleLevel || SELF_FALLBACK.titleLevel,
     hospitalName: f.hospitalName || SELF_FALLBACK.hospitalName,

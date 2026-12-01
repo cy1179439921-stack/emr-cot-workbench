@@ -74,12 +74,23 @@
         </header>
         <div class="tableMain">
           <commonTable class="singleTable btnsLastCell" :data="tableData">
-            <el-table-column prop="name" label="专家姓名" :min-width="echartsToPx(100)"></el-table-column>
+            <el-table-column label="专家姓名" :min-width="echartsToPx(100)">
+              <template #default="scope">{{ isDraftRow(scope.row) ? '' : (scope.row.name || '-') }}</template>
+            </el-table-column>
+            <el-table-column label="昵称" :min-width="echartsToPx(110)">
+              <template #default="scope">{{ scope.row.nickname || scope.row.nickName || '-' }}</template>
+            </el-table-column>
             <el-table-column prop="phone" label="手机号" :min-width="echartsToPx(120)"></el-table-column>
-            <el-table-column prop="titleLevel" label="职称等级" :min-width="echartsToPx(110)"></el-table-column>
-            <el-table-column prop="hospitalName" label="医院名称" :min-width="echartsToPx(160)"></el-table-column>
-            <el-table-column prop="department" label="科室名称" :min-width="echartsToPx(100)"></el-table-column>
-            <el-table-column prop="applyStatus" label="审核状态" :min-width="echartsToPx(90)">
+            <el-table-column label="职称等级" :min-width="echartsToPx(110)">
+              <template #default="scope">{{ isDraftRow(scope.row) ? '' : (scope.row.titleLevel || '-') }}</template>
+            </el-table-column>
+            <el-table-column label="医院名称" :min-width="echartsToPx(160)">
+              <template #default="scope">{{ isDraftRow(scope.row) ? '' : (scope.row.hospitalName || '-') }}</template>
+            </el-table-column>
+            <el-table-column label="科室名称" :min-width="echartsToPx(100)">
+              <template #default="scope">{{ isDraftRow(scope.row) ? '' : (scope.row.department || '-') }}</template>
+            </el-table-column>
+            <el-table-column prop="applyStatus" label="审核状态" :min-width="echartsToPx(110)">
               <template #default="scope">
                 <div class="statusCell">
                   <span
@@ -96,8 +107,12 @@
                 {{ scope.row.registeredAt || scope.row.registerTime || scope.row.createTime || scope.row.createdAt || '-' }}
               </template>
             </el-table-column>
-            <el-table-column prop="submittedAt" label="提交时间" :min-width="echartsToPx(150)"></el-table-column>
-            <el-table-column prop="reviewedAt" label="审核时间" :min-width="echartsToPx(150)"></el-table-column>
+            <el-table-column label="提交时间" :min-width="echartsToPx(150)">
+              <template #default="scope">{{ isDraftRow(scope.row) ? '' : (scope.row.submittedAt || '-') }}</template>
+            </el-table-column>
+            <el-table-column label="审核时间" :min-width="echartsToPx(150)">
+              <template #default="scope">{{ isDraftRow(scope.row) ? '' : (scope.row.reviewedAt || '-') }}</template>
+            </el-table-column>
             <el-table-column label="操作" fixed="right" :min-width="echartsToPx(300)">
               <template #default="scope">
                 <el-button type="primary" link @click="openResetPwd(scope.row)">重置密码</el-button>
@@ -302,6 +317,8 @@ const titleLevelArr = [
 
 // 未提交（历史值 NOT_APPLIED）统一按「未提交审核」展示
 const getStatusConfig = (status) => statusOption.find(item => item.value === (status === 'NOT_APPLIED' ? 'NOT_SUBMITTED' : status))
+// 未提交审核：资质信息尚未填写，行内只展示手机号、昵称、注册时间与审核状态
+const isDraftRow = (row) => ['NOT_SUBMITTED', 'NOT_APPLIED'].includes(row?.applyStatus)
 const hospitalList = ref([])
 const hospitalOptions = computed(() => {
   const map = new Map()
