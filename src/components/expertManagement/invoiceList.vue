@@ -250,10 +250,10 @@ const statusOption = [
   { label: '待确认', value: 'WAITING_EXPERT_CONFIRM', dotClass: 'statusDot2' },
   { label: '打款中', value: 'WAITING_PAYMENT', dotClass: 'statusDot3' },
   { label: '已结清', value: 'SETTLED', dotClass: 'statusDot4' },
-  { label: '已结清', value: 'ARCHIVED', dotClass: 'statusDot4' },
   { label: '已驳回', value: 'REJECTED', dotClass: 'statusDot5' }
 ]
-const getStatusConfig = (status) => statusOption.find(item => item.value === status)
+// 归档（ARCHIVED）在业务上仍算已结清：筛选只留一个「已结清」，展示时映射到同一配置
+const getStatusConfig = (status) => statusOption.find(item => item.value === (status === 'ARCHIVED' ? 'SETTLED' : status))
 // 结算金额展示：千分位 + 两位小数
 const formatAmount = (val) => {
   const num = Number(val)
