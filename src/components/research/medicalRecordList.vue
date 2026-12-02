@@ -6,8 +6,8 @@
       </div>
       <div class="titleSearch">
         <el-form ref="searchForm" class="commonSearch" :inline="true" :model="searchInfo" @submit.prevent>
-          <el-form-item label="文件ID" class="form-query-select">
-            <el-input v-model="searchInfo.id" clearable placeholder="项目-文件 编号" maxlength="32" @keyup.enter="onSubmit"></el-input>
+          <el-form-item label="文件编号" class="form-query-select">
+            <el-input v-model="searchInfo.id" clearable placeholder="项目/文件编号" maxlength="32" @keyup.enter="onSubmit"></el-input>
           </el-form-item>
           <el-form-item label="文件状态" class="form-query-select">
             <commonMultipleSelect v-model="searchInfo.proofreadStatusList" :options="statusOption" placeholder="请选择一项"/>
@@ -73,7 +73,7 @@
               <div class="annotateSubWrap">
                 <div class="annotateSubTitle">标注列表</div>
                 <el-table class="annotateSubTable" :data="getAnnotateRows(scope.row)" size="small">
-                  <el-table-column prop="annotateId" label="标注ID" :min-width="echartsToPx(230)"></el-table-column>
+                  <el-table-column prop="annotateId" label="标注编号" :min-width="echartsToPx(310)"></el-table-column>
                   <el-table-column label="标注状态" :min-width="echartsToPx(100)">
                     <template #default="row">
                       <div class="statusCell">
@@ -99,7 +99,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="文件ID" :min-width="echartsToPx(220)">
+          <el-table-column label="文件编号" :min-width="echartsToPx(280)">
             <template #default="scope">
               <span class="fileIdLink" :title="scope.row.id" @click="toggleAnnotate(scope.row)">{{ scope.row.fileId || scope.row.id }}</span>
             </template>
@@ -339,7 +339,7 @@ const getAnnotateRows = (row) => {
   }))
 }
 const getReviewLabel = (value) => reviewStatusOption.find(item => item.value === Number(value))?.label || '-'
-// 点击文件ID展开/收起该文件的标注列表
+// 点击文件编号展开/收起该文件的标注列表
 const recordTable = ref(null)
 const toggleAnnotate = (row) => {
   recordTable.value?.tableRef?.toggleRowExpansion(row)

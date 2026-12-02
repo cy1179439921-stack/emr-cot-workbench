@@ -10,7 +10,7 @@
             <span>返回</span>
           </p>
           <div class="item item1">
-            <span class="title">文件ID：</span>
+            <span class="title">文件编号：</span>
             <span class="value">{{info?.id || '-'}}</span>
           </div>
           <div class="item">

@@ -18,7 +18,7 @@
         <span class="pdStatus" :class="'is-' + statusInfo.value">{{ statusInfo.label }}</span>
       </div>
       <div class="pdMeta">
-        <span><em>项目ID</em>{{ project.projectId }}</span>
+        <span><em>项目编号</em>{{ project.projectId }}</span>
         <span><em>所属医院</em>{{ project.hospitalName || '-' }}</span>
         <span><em>所属科室</em>{{ project.departmentName || '-' }}</span>
         <span><em>标注次数</em>{{ project.annotateTimes ?? 4 }} 次 / 份病历</span>

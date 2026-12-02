@@ -8,7 +8,7 @@
       <div class="titleSearch">
         <el-form class="commonSearch" :inline="true" :model="search" @submit.prevent>
           <el-form-item label="项目名称" class="form-query-select">
-            <el-input v-model="search.keyword" clearable placeholder="项目名称 / 项目ID" @keyup.enter="applyFilter" />
+            <el-input v-model="search.keyword" clearable placeholder="项目名称 / 项目编号" @keyup.enter="applyFilter" />
           </el-form-item>
           <el-form-item label="所属医院" class="form-query-select">
             <el-select v-model="search.hospitalName" clearable placeholder="请选择一项">

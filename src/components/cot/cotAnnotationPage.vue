@@ -13,10 +13,10 @@
           :model="searchInfo"
           @submit.prevent
         >
-          <el-form-item label="文件ID">
+          <el-form-item label="文件编号">
             <el-input v-model="searchInfo.fileId" placeholder="请填写内容" clearable @keyup.enter="onSearch" />
           </el-form-item>
-          <el-form-item label="标注ID">
+          <el-form-item label="标注编号">
             <el-input v-model="searchInfo.annotateId" placeholder="请填写内容" clearable @keyup.enter="onSearch" />
           </el-form-item>
           <el-form-item label="标注状态">
@@ -72,8 +72,8 @@
         <el-button type="primary" @click="onStartAnnotation" v-if="!needCheckPermission || hadPermissionList.includes('编辑')">开始标注</el-button>
       </div>
       <CommonTable class="singleTable" :data="tableData" row-key="recordId">
-        <el-table-column prop="fileId" label="文件ID" min-width="230" />
-        <el-table-column prop="annotateId" label="标注ID" min-width="180">
+        <el-table-column prop="fileId" label="文件编号" min-width="270" />
+        <el-table-column prop="annotateId" label="标注编号" min-width="300">
           <template #default="{ row }">
             <span>{{ formatEmpty(row.annotateId) }}</span>
           </template>
@@ -135,8 +135,8 @@ const { needCheckPermission, hadPermissionList } = getPagePermission('/medicalRe
 
 // 查询条件（cotStatus 为空字符串表示全部）
 const searchInfo = ref({
-  fileId: '', // 文件ID（对应 recordId）
-  annotateId: '', // 标注ID
+  fileId: '', // 文件编号（对应 recordId）
+  annotateId: '', // 标注编号
   annotateStatus: '', // 标注状态：1-待标注 2-标注中 3-标注完成
   annotateStartRange: [],
   annotateEndRange: []
