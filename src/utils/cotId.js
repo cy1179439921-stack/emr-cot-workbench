@@ -2,24 +2,23 @@
 // 仍保持三级递进：下级编号直接以上级编号为前缀，看「标注编号」就能反推项目与文件。
 // 差别在于：分隔符全部去掉，各段定长，靠长度/位置解析；随机段用随机数字，不再用顺序号。
 //
-//   项目编号：PRJ + 8 位日期 + 4 位随机数
-//             PRJ202612025731
-//             前缀(3) + 创建日期(8) + 随机(4)，每天最多 1000 个项目 → 随机段碰撞在 1% 量级，
+//   项目编号：8 位日期 + 4 位随机数
+//             202612025731
+//             创建日期(8) + 随机(4)，每天最多 1000 个项目 → 随机段碰撞在 1% 量级，
 //             创建时会与当日已有编号比对，重复则重新生成。
 //   文件编号：项目编号 + 5 位随机数
-//             PRJ20261202573148260
+//             20261202573148260
 //             5 位 → 单项目最多 10 万份文件。
 //   标注编号：文件编号 + 2 位随机数
-//             PRJ2026120257314826007
+//             2026120257314826007
 //             2 位 → 单份文件最多 100 次标注。
 //
-// 解析：项目 15 位、文件 20 位、标注 22 位，按固定偏移即可还原层级。
-// 示例：PRJ2026120257314826007
-//   → 2026-12-02 创建的项目 PRJ202612025731
-//   → 该项目下文件 PRJ20261202573148260
-//   → 该文件第 7 号标注
+// 解析：项目 12 位、文件 17 位、标注 19 位，按固定长度即可还原层级。
+// 示例：2026120257314826007
+//   → 2026-12-02 创建的项目 202612025731
+//   → 该项目下文件 20261202573148260
+//   → 该文件第 07 号标注
 
-export const PROJECT_ID_PREFIX = 'PRJ'
 export const PROJECT_RANDOM_LEN = 4
 export const FILE_RANDOM_LEN = 5
 export const ANNOTATE_RANDOM_LEN = 2
@@ -52,9 +51,8 @@ export const stableDigits = (seed, length) => {
   return out
 }
 
-// 项目编号：PRJ + 日期段 + 4 位随机
-export const buildProjectId = (datePart, randomPart) =>
-  `${PROJECT_ID_PREFIX}${datePart}${randomPart}`
+// 项目编号：日期段 + 4 位随机
+export const buildProjectId = (datePart, randomPart) => `${datePart}${randomPart}`
 
 // 文件编号：项目编号 + 5 位随机
 export const buildFileId = (projectId, randomPart) => `${projectId}${randomPart}`
@@ -66,9 +64,9 @@ export const buildAnnotateId = (fileId, randomPart) => `${fileId}${randomPart}`
 export const parseCotId = (id) => {
   const raw = String(id || '').trim()
   const empty = { projectId: '', fileId: '', annotateId: '', annotateRound: '' }
-  const matched = raw.match(/^PRJ(\d{8})(\d{4})(?:(\d{5})(?:(\d{2}))?)?$/)
+  const matched = raw.match(/^(\d{8})(\d{4})(?:(\d{5})(?:(\d{2}))?)?$/)
   if (!matched) return empty
-  const projectId = `${PROJECT_ID_PREFIX}${matched[1]}${matched[2]}`
+  const projectId = `${matched[1]}${matched[2]}`
   const fileId = matched[3] ? `${projectId}${matched[3]}` : ''
   return {
     projectId,

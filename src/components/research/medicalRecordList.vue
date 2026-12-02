@@ -73,7 +73,7 @@
               <div class="annotateSubWrap">
                 <div class="annotateSubTitle">标注列表</div>
                 <el-table class="annotateSubTable" :data="getAnnotateRows(scope.row)" size="small">
-                  <el-table-column prop="annotateId" label="标注编号" :min-width="echartsToPx(310)"></el-table-column>
+                  <el-table-column prop="annotateId" label="标注编号" :min-width="echartsToPx(280)"></el-table-column>
                   <el-table-column label="标注状态" :min-width="echartsToPx(100)">
                     <template #default="row">
                       <div class="statusCell">
@@ -99,7 +99,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="文件编号" :min-width="echartsToPx(280)">
+          <el-table-column label="文件编号" :min-width="echartsToPx(250)">
             <template #default="scope">
               <span class="fileIdLink" :title="scope.row.id" @click="toggleAnnotate(scope.row)">{{ scope.row.fileId || scope.row.id }}</span>
             </template>

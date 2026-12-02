@@ -45,7 +45,7 @@
         <em class="record-count">{{ rows.length }} 条标注记录</em>
       </div>
       <commonTable class="singleTable annotateTable" :data="rows">
-        <el-table-column prop="annotateId" label="标注编号" :min-width="echartsToPx(310)">
+        <el-table-column prop="annotateId" label="标注编号" :min-width="echartsToPx(280)">
           <template #default="{ row }">{{ row.annotateId || '-' }}</template>
         </el-table-column>
         <el-table-column label="标注状态" :min-width="echartsToPx(110)">

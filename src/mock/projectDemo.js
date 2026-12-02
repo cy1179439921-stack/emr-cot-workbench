@@ -31,7 +31,7 @@ export const PROJECT_STATUS_OPTIONS = [
 // 演示项目：通过 offset/count 从演示病历里切一段作为该项目的文件
 export const DEMO_PROJECTS = [
   {
-    projectId: 'PRJ202611013847',
+    projectId: '202611013847',
     annotateTimes: 4,
     name: '枣庄市立医院心血管内科标注项目',
     hospitalName: '枣庄市立医院',
@@ -42,7 +42,7 @@ export const DEMO_PROJECTS = [
     recordCount: 25
   },
   {
-    projectId: 'PRJ202611051926',
+    projectId: '202611051926',
     annotateTimes: 3,
     name: '滕州市中心人民医院神经内科标注项目',
     hospitalName: '滕州市中心人民医院',
@@ -53,7 +53,7 @@ export const DEMO_PROJECTS = [
     recordCount: 25
   },
   {
-    projectId: 'PRJ202611127305',
+    projectId: '202611127305',
     annotateTimes: 4,
     name: '枣庄市中医医院影像科标注项目',
     hospitalName: '枣庄市中医医院',
@@ -64,7 +64,7 @@ export const DEMO_PROJECTS = [
     recordCount: 25
   },
   {
-    projectId: 'PRJ202611204162',
+    projectId: '202611204162',
     annotateTimes: 2,
     name: '枣庄矿业集团中心医院急诊科标注项目',
     hospitalName: '枣庄矿业集团中心医院',
@@ -76,7 +76,7 @@ export const DEMO_PROJECTS = [
   },
   {
     // 只创建未导入病历：用于演示「未分配」
-    projectId: 'PRJ202611285089',
+    projectId: '202611285089',
     annotateTimes: 4,
     name: '枣庄市妇幼保健院妇产科标注项目',
     hospitalName: '枣庄市妇幼保健院',
@@ -88,21 +88,21 @@ export const DEMO_PROJECTS = [
   }
 ]
 
-// 历史编号迁移：把旧规则（PRJ+年月日+3位序号、PRJ年份-4位流水）统一转成新规则
-const LEGACY_ID_RE = /^(?:PRJ\d{4}-\d{4}|PRJ\d{11})$/
+// 历史编号迁移：新规则是 12 位纯数字，带 PRJ 前缀的旧编号统一重算成新规则
+const isCurrentProjectId = (value) => /^\d{12}$/.test(String(value || ''))
 const datePartOf = (value) => {
   const digits = String(value || '').slice(0, 10).replace(/\D/g, '')
   return digits.length === 8 ? digits : ''
 }
 const migrateLegacyIds = (list) => {
-  if (!list.some(item => LEGACY_ID_RE.test(String(item.projectId || '')))) return list
+  if (list.every(item => isCurrentProjectId(item.projectId))) return list
   const used = new Set(
     [...DEMO_PROJECTS, ...list]
       .map(item => String(item.projectId || ''))
-      .filter(id => id && !LEGACY_ID_RE.test(id))
+      .filter(isCurrentProjectId)
   )
   return list.map(item => {
-    if (!LEGACY_ID_RE.test(String(item.projectId || ''))) return item
+    if (isCurrentProjectId(item.projectId)) return item
     const datePart = datePartOf(item.createTime) || formatDatePart()
     let salt = 0
     let id = buildProjectId(datePart, stableDigits(`${item.projectId}:${salt}`, 4))
@@ -152,7 +152,7 @@ export const loadProjects = () => {
 
 export const getProject = (projectId) => loadProjects().find(item => item.projectId === projectId) || null
 
-// 项目编号：PRJ + 当天日期 + 4 位随机（见 utils/cotId.js）
+// 项目编号：当天日期 + 4 位随机（见 utils/cotId.js）
 // 每天上限 1000 个，随机段只有 1 万种，所以生成后要和当日已有编号比对，撞了就重来
 export const generateProjectId = () => {
   const datePart = formatDatePart()

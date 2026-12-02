@@ -72,8 +72,7 @@
         <el-button type="primary" @click="onStartAnnotation" v-if="!needCheckPermission || hadPermissionList.includes('编辑')">开始标注</el-button>
       </div>
       <CommonTable class="singleTable" :data="tableData" row-key="recordId">
-        <el-table-column prop="fileId" label="文件编号" min-width="270" />
-        <el-table-column prop="annotateId" label="标注编号" min-width="300">
+        <el-table-column prop="annotateId" label="标注编号" min-width="270">
           <template #default="{ row }">
             <span>{{ formatEmpty(row.annotateId) }}</span>
           </template>
@@ -131,6 +130,7 @@ import {
   toFileDisplayStatus
 } from '@/mock/proofreadDemo'
 import { withCotIdsList } from '@/mock/projectDemo'
+import { buildAnnotateId, stableDigits } from '@/utils/cotId'
 const { needCheckPermission, hadPermissionList } = getPagePermission('/medicalRecordProofreading')
 
 // 查询条件（cotStatus 为空字符串表示全部）
@@ -211,11 +211,15 @@ const buildMockCotRecords = () => withCotIdsList(
   const first = versions[0]
   const last = versions[versions.length - 1]
   const annotateStatus = toFileDisplayStatus(record.proofreadStatus)
+  // 待标注还没有标注记录，按「首次标注」预分配编号，避免列表行没有任何标识
+  const pendingAnnotateId = record.fileId
+    ? buildAnnotateId(record.fileId, stableDigits(`${record.fileId}:1`, 2))
+    : ''
   return {
     // recordId 保留原始值给详情页取数，fileId 才是展示用的文件编号
     recordId: record.id,
     fileId: record.fileId || record.id,
-    annotateId: record.annotateId || last?.id || '',
+    annotateId: record.annotateId || last?.id || pendingAnnotateId,
     departmentName: record.departmentName,
     annotateStatus,
     // 待标注还没有开始标注，时间留空
