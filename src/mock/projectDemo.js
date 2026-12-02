@@ -22,6 +22,7 @@ export const PROJECT_STATUS_OPTIONS = [
 export const DEMO_PROJECTS = [
   {
     projectId: 'PRJ20261101001',
+    annotateTimes: 4,
     name: '枣庄市立医院心血管内科标注项目',
     hospitalName: '枣庄市立医院',
     departmentName: '心内科',
@@ -32,6 +33,7 @@ export const DEMO_PROJECTS = [
   },
   {
     projectId: 'PRJ20261105002',
+    annotateTimes: 3,
     name: '滕州市中心人民医院神经内科标注项目',
     hospitalName: '滕州市中心人民医院',
     departmentName: '神经内科',
@@ -42,6 +44,7 @@ export const DEMO_PROJECTS = [
   },
   {
     projectId: 'PRJ20261112003',
+    annotateTimes: 4,
     name: '枣庄市中医医院影像科标注项目',
     hospitalName: '枣庄市中医医院',
     departmentName: '影像科',
@@ -52,6 +55,7 @@ export const DEMO_PROJECTS = [
   },
   {
     projectId: 'PRJ20261120004',
+    annotateTimes: 2,
     name: '枣庄矿业集团中心医院急诊科标注项目',
     hospitalName: '枣庄矿业集团中心医院',
     departmentName: '急诊科',
@@ -63,6 +67,7 @@ export const DEMO_PROJECTS = [
   {
     // 只创建未导入病历：用于演示「未分配」
     projectId: 'PRJ20261128005',
+    annotateTimes: 4,
     name: '枣庄市妇幼保健院妇产科标注项目',
     hospitalName: '枣庄市妇幼保健院',
     departmentName: '妇产科',
@@ -100,7 +105,7 @@ export const generateProjectId = () => {
   return `PRJ${date}${String(used + 1).padStart(3, '0')}`
 }
 
-export const createProject = ({ name, hospitalName, departmentName, creator }) => {
+export const createProject = ({ name, hospitalName, departmentName, creator, annotateTimes = 4 }) => {
   const now = new Date()
   const pad = (num) => String(num).padStart(2, '0')
   const project = {
@@ -110,6 +115,8 @@ export const createProject = ({ name, hospitalName, departmentName, creator }) =
     departmentName: departmentName || '',
     creator: creator || '-',
     createTime: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+    // 标注次数：同一份病历最多可标注的次数（项目级配置）
+    annotateTimes: Number(annotateTimes),
     recordOffset: 0,
     recordCount: 0
   }

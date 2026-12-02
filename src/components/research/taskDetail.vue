@@ -38,41 +38,108 @@
       </div>
     </div>
 
-    <div class="record-section-title">病历列表（含校对数据）</div>
-    <MedicalRecordList
-      :need-check-permission="needCheckPermission"
-      :had-permission-list="hadPermissionList"
-      :allocate-id="allocateId"
-      :task-status="taskStatus"
-      :hide-query-header="true"
-      @data-change="onDataChange"
-    />
+    <!-- 标注列表：直接展示标注维度数据（不再套一层文件列表） -->
+    <div class="record-section">
+      <div class="record-section-title">
+        <span>标注列表</span>
+        <em class="record-count">{{ rows.length }} 条标注记录</em>
+      </div>
+      <commonTable class="singleTable annotateTable" :data="rows">
+        <el-table-column prop="annotateId" label="标注ID" :min-width="echartsToPx(170)">
+          <template #default="{ row }">{{ row.annotateId || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="标注状态" :min-width="echartsToPx(110)">
+          <template #default="{ row }">
+            <el-tag :type="ANNOTATE_STATUS_TAG[row.annotateStatus] || 'info'" size="small">
+              {{ ANNOTATE_STATUS_LABEL[row.annotateStatus] || '-' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="审核状态" :min-width="echartsToPx(110)">
+          <template #default="{ row }">
+            <span :class="{ 'is-empty': row.reviewStatus === 0 }">{{ REVIEW_LABEL[row.reviewStatus] || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="annotator" label="标注人" :min-width="echartsToPx(110)"></el-table-column>
+        <el-table-column prop="startedAt" label="开始标注时间" :min-width="echartsToPx(160)"></el-table-column>
+        <el-table-column prop="finishedAt" label="最后标注时间" :min-width="echartsToPx(160)"></el-table-column>
+        <el-table-column label="操作" :width="echartsToPx(90)" fixed="right">
+          <template #default="{ row }">
+            <el-button type="primary" link @click="viewRecord(row)">查看</el-button>
+          </template>
+        </el-table-column>
+      </commonTable>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight } from '@element-plus/icons-vue'
-import MedicalRecordList from '@/components/research/medicalRecordList.vue'
-import { getPagePermission } from '@/hooks/permissionHooks'
+import commonTable from '@/components/common/commonTable.vue'
+import { echartsToPx } from '@/utils/utils.js'
+import { getDemoRecords } from '@/mock/proofreadDemo'
 
 const route = useRoute()
 const router = useRouter()
-const { needCheckPermission, hadPermissionList } = getPagePermission('/proofreadingManagement')
 
 // 从路由 query 获取任务 ID，用于查询该任务下的病历
 const allocateId = computed(() => route.query.allocateId || '')
 const taskStatus = computed(() => route.query.taskStatus ?? '')
 
-const recordTotal = ref(0)
-const earliestTime = ref('')
-const recordStatuses = ref([])
+// 标注状态：1 待标注 / 2 标注中 / 3 标注完成
+const ANNOTATE_STATUS_TAG = { 1: 'info', 2: 'primary', 3: 'success' }
+const ANNOTATE_STATUS_LABEL = { 1: '待标注', 2: '标注中', 3: '标注完成' }
+// 审核状态：0 - / 1 待审核 / 2 审核通过 / 3 审核未通过 / 4 审核中
+const REVIEW_LABEL = { 0: '-', 1: '待审核', 2: '审核通过', 3: '审核未通过', 4: '审核中' }
 
-const onDataChange = (payload) => {
-  recordTotal.value = payload.total || 0
-  earliestTime.value = payload.earliestTime || ''
-  recordStatuses.value = payload.proofreadStatuses || []
+const records = computed(() => (allocateId.value ? getDemoRecords(allocateId.value) : []))
+const recordTotal = computed(() => records.value.length)
+const earliestTime = computed(() => {
+  const times = records.value.map((item) => item.createTime || '').filter(Boolean).sort()
+  return times[0] || ''
+})
+
+// 展平为标注维度：一份病历有几个标注版本就有几条记录；未标注的给一条「待标注」
+const rows = computed(() => records.value.flatMap((record) => {
+  const versions = Array.isArray(record.annotateVersions) ? record.annotateVersions : []
+  if (!versions.length) {
+    return [{
+      key: `${record.id}-pending`,
+      recordId: record.id,
+      annotateId: '-',
+      annotateStatus: 1,
+      reviewStatus: 0,
+      annotator: '-',
+      startedAt: '-',
+      finishedAt: '-'
+    }]
+  }
+  return versions.map((item) => ({
+    key: item.id || `${record.id}-${item.version}`,
+    recordId: record.id,
+    annotateId: item.id || '-',
+    annotateStatus: item.status === 'PROGRESS' ? 2 : 3,
+    reviewStatus: Number(item.reviewStatus ?? 0),
+    annotator: item.annotator || '-',
+    startedAt: item.startedAt || '-',
+    finishedAt: item.finishedAt || '-'
+  }))
+}))
+
+const viewRecord = (row) => {
+  router.push({
+    name: 'viewProofreadMedical',
+    query: {
+      recordId: row.recordId,
+      demo: '1',
+      readonly: '1',
+      backTo: '/proofreadingManagement/taskDetail',
+      backAllocateId: allocateId.value,
+      backTaskStatus: taskStatus.value
+    }
+  })
 }
 
 const TASK_STATUS_OPTIONS = [
@@ -86,11 +153,11 @@ const taskType = computed(() => {
   const queryStatus = Number(route.query.taskStatus)
   if ([0, 1, 2, 3].includes(queryStatus)) return queryStatus
   // 兜底：从病历状态反推任务状态
-  const statuses = recordStatuses.value
-  if (statuses.length && statuses.every(status => status === 7)) return 1 // 已完成
-  if (statuses.length && statuses.every(status => status === 5)) return 2 // 待审核
-  if (statuses.length && statuses.some(status => [7, 8].includes(status)) && statuses.every(status => [5, 7, 8].includes(status))) return 3 // 审核中
-  return 0 // 进行中
+  const statuses = records.value.map((item) => Number(item.proofreadStatus))
+  if (statuses.length && statuses.every((status) => status === 7)) return 1
+  if (statuses.length && statuses.every((status) => status === 5)) return 2
+  if (statuses.length && statuses.some((status) => [7, 8].includes(status)) && statuses.every((status) => [5, 7, 8].includes(status))) return 3
+  return 0
 })
 
 const taskStatusConfig = computed(() => {
@@ -104,13 +171,51 @@ const goBack = () => {
 
 <style lang="scss" scoped>
 .task-detail-wrap {
-  .record-section-title {
-    padding: 16px 16px 0;
-    background: var(--theme-bg)#f5f7fa;
-    font-size: 16px;
-    font-weight: 600;
-    color: #303133;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--theme-page-bg);
+
+  .record-section {
+    display: flex;
+    overflow: hidden;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    margin: 0 16px 16px;
+    border-radius: 8px;
+    background: var(--theme-card);
   }
+
+  .record-section-title {
+    display: flex;
+    align-items: baseline;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--theme-border);
+    gap: 10px;
+
+    span {
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--theme-text);
+    }
+
+    .record-count {
+      font-style: normal;
+      font-size: 12px;
+      color: var(--theme-text-3);
+    }
+  }
+
+  .annotateTable {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .is-empty {
+    color: var(--theme-text-3);
+  }
+
   :deep(.task-detail-header) {
     display: flex;
     align-items: center;

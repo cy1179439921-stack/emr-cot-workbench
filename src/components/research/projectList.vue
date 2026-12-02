@@ -85,6 +85,7 @@
                   <strong>{{ statsOf(item).done }}</strong>
                   <span>/ {{ statsOf(item).total }} 份已标注</span>
                 </p>
+                <em class="rulerTimes">标注 {{ item.annotateTimes ?? 4 }} 次</em>
               </div>
               <div class="rulerTrack">
                 <i class="rulerFill" :style="{ width: percentOf(item) + '%' }"></i>
@@ -92,6 +93,7 @@
             </div>
             <div v-else class="dossierRuler isEmpty">
               <p>尚未导入病历</p>
+              <em class="rulerTimes">标注 {{ item.annotateTimes ?? 4 }} 次</em>
             </div>
 
             <p class="dossierPlace">
@@ -104,7 +106,7 @@
               <span class="footBy">{{ item.creator || '-' }} 创建</span>
               <span class="footEnd">
                 <span class="footDate">{{ shortDate(item.createTime) }}</span>
-                <button type="button" class="openLink" @click="goDetail(item)">查看项目</button>
+                <el-button class="openBtn" @click="goDetail(item)">查看项目</el-button>
               </span>
             </div>
           </div>
@@ -156,6 +158,12 @@
           <el-select v-model="form.departmentName" filterable placeholder="请选择科室">
             <el-option v-for="item in departmentOptions" :key="item" :label="item" :value="item" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="标注次数" prop="annotateTimes">
+          <div class="timesField">
+            <el-input-number v-model="form.annotateTimes" :min="0" :max="10" :precision="0" :controls="false" placeholder="0-10" />
+            <span class="timesUnit">次 / 份病历</span>
+          </div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -289,12 +297,27 @@ const form = reactive({
   projectId: '',
   name: '',
   hospitalName: '',
-  departmentName: ''
+  departmentName: '',
+  annotateTimes: 4
 })
 const rules = {
   name: [{ required: true, message: '请输入项目名', trigger: 'blur' }],
   hospitalName: [{ required: true, message: '请选择所属医院', trigger: 'change' }],
-  departmentName: [{ required: true, message: '请选择所属科室', trigger: 'change' }]
+  departmentName: [{ required: true, message: '请选择所属科室', trigger: 'change' }],
+  annotateTimes: [
+    { required: true, message: '请填写标注次数', trigger: 'blur' },
+    {
+      validator: (rule, value, callback) => {
+        const num = Number(value)
+        if (!Number.isInteger(num) || num < 0 || num > 10) {
+          callback(new Error('标注次数需为 0-10 的正整数'))
+          return
+        }
+        callback()
+      },
+      trigger: ['blur', 'change']
+    }
+  ]
 }
 const departmentOptions = computed(() => DEPARTMENT_MAP[form.hospitalName] || allDepartments)
 const handleHospitalChange = () => {
@@ -305,6 +328,7 @@ const openCreate = () => {
   form.name = ''
   form.hospitalName = ''
   form.departmentName = ''
+  form.annotateTimes = 4
   dialogVisible.value = true
   formRef.value?.clearValidate?.()
 }
@@ -315,6 +339,7 @@ const confirmCreate = () => {
       name: form.name,
       hospitalName: form.hospitalName,
       departmentName: form.departmentName,
+      annotateTimes: form.annotateTimes,
       creator: userStore.username || '当前用户'
     })
     projects.value = loadProjects()
@@ -624,6 +649,14 @@ const goDetail = (item) => {
   align-items: baseline;
 }
 
+.rulerTimes {
+  flex: none;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--theme-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
 .rulerFigures {
   display: flex;
   align-items: baseline;
@@ -661,6 +694,9 @@ const goDetail = (item) => {
 }
 
 .dossierRuler.isEmpty {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-top: 18px;
 
   p {
@@ -711,24 +747,36 @@ const goDetail = (item) => {
   font-variant-numeric: tabular-nums;
 }
 
-.openLink {
+.openBtn {
   flex: none;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--theme-text);
-  text-underline-offset: 3px;
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--theme-border);
+  border-radius: 3px;
+  background: var(--theme-fill);
+  font-size: 12px;
+  color: var(--theme-text-2);
 
-  &:hover {
-    text-decoration: underline;
+  &:hover,
+  &:focus {
+    border-color: var(--theme-primary);
+    background: var(--theme-primary-soft);
+    color: var(--theme-primary);
+  }
+}
+
+.timesField {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .el-input-number {
+    width: 132px;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--theme-primary);
-    outline-offset: 3px;
+  .timesUnit {
+    font-size: 12.5px;
+    color: var(--theme-text-3);
   }
 }
 

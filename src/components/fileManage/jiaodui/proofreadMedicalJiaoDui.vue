@@ -56,9 +56,11 @@
             class="versionTab"
             :class="{ 'is-active': activeVersion === item.version }"
             @click="activeVersion = item.version">
-            <span class="versionName">{{ item.annotator || '-' }}</span>
+            <span class="versionLine">
+              <span class="versionName">{{ item.annotator || '-' }}</span>
+              <span class="versionReview" :class="'is-' + versionReviewValue(item)">{{ versionReviewLabel(item) }}</span>
+            </span>
             <span class="versionTime">{{ item.startedAt || '未开始' }}</span>
-            <span class="versionReview" :class="'is-' + versionReviewValue(item)">{{ versionReviewLabel(item) }}</span>
           </button>
         </div>
       </div>
