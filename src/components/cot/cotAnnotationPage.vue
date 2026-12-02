@@ -72,7 +72,7 @@
         <el-button type="primary" @click="onStartAnnotation" v-if="!needCheckPermission || hadPermissionList.includes('编辑')">开始标注</el-button>
       </div>
       <CommonTable class="singleTable" :data="tableData" row-key="recordId">
-        <el-table-column prop="recordId" label="文件ID" min-width="190" />
+        <el-table-column prop="fileId" label="文件ID" min-width="230" />
         <el-table-column prop="annotateId" label="标注ID" min-width="180">
           <template #default="{ row }">
             <span>{{ formatEmpty(row.annotateId) }}</span>
@@ -130,6 +130,7 @@ import {
   FILE_DISPLAY_STATUS_OPTIONS,
   toFileDisplayStatus
 } from '@/mock/proofreadDemo'
+import { withCotIdsList } from '@/mock/projectDemo'
 const { needCheckPermission, hadPermissionList } = getPagePermission('/medicalRecordProofreading')
 
 // 查询条件（cotStatus 为空字符串表示全部）
@@ -202,23 +203,26 @@ function disabledSeconds(hour, minute, role, comparingDate) {
 // ===================== Mock 数据（参考病历池 DEMO_TASKS） =====================
 // 将病历池的 DEMO_TASKS 展平为 COT 标注列表行，
 // 通过 toCotRecordStatus 将文件状态映射为 COT 病历状态
-const buildMockCotRecords = () => DEMO_TASKS.flatMap(task =>
-  task.records.map(record => {
-    const versions = Array.isArray(record.annotateVersions) ? record.annotateVersions : []
-    const first = versions[0]
-    const last = versions[versions.length - 1]
-    const annotateStatus = toFileDisplayStatus(record.proofreadStatus)
-    return {
-      recordId: record.id,
-      annotateId: record.annotateId || last?.id || '',
-      departmentName: record.departmentName,
-      annotateStatus,
-      // 待标注还没有开始标注，时间留空
-      startTime: annotateStatus === 1 ? '-' : (first?.startedAt || record.proofreadStartTime || record.createTime),
-      endTime: last?.finishedAt || '-'
-    }
-  })
-)
+// 先按病历套上「项目-文件-标注」编号，再展开成专家端列表行
+const buildMockCotRecords = () => withCotIdsList(
+  DEMO_TASKS.flatMap(task => task.records.map(record => ({ ...record, taskId: task.id })))
+).map(record => {
+  const versions = Array.isArray(record.annotateVersions) ? record.annotateVersions : []
+  const first = versions[0]
+  const last = versions[versions.length - 1]
+  const annotateStatus = toFileDisplayStatus(record.proofreadStatus)
+  return {
+    // recordId 保留原始值给详情页取数，fileId 才是展示用的文件编号
+    recordId: record.id,
+    fileId: record.fileId || record.id,
+    annotateId: record.annotateId || last?.id || '',
+    departmentName: record.departmentName,
+    annotateStatus,
+    // 待标注还没有开始标注，时间留空
+    startTime: annotateStatus === 1 ? '-' : (first?.startedAt || record.proofreadStartTime || record.createTime),
+    endTime: last?.finishedAt || '-'
+  }
+})
 
 // 对 mock 数据应用本地筛选（与查询条件保持一致）
 function filterMockRecords(records) {
@@ -226,7 +230,7 @@ function filterMockRecords(records) {
   const [startBegin, startEnd] = annotateStartRange || []
   const [endBegin, endEnd] = annotateEndRange || []
   return records.filter(item => {
-    if (fileId && !String(item.recordId).toLowerCase().includes(String(fileId).toLowerCase())) return false
+    if (fileId && !String(item.fileId).toLowerCase().includes(String(fileId).toLowerCase())) return false
     if (annotateId && !String(item.annotateId).toLowerCase().includes(String(annotateId).toLowerCase())) return false
     if (annotateStatus !== '' && Number(item.annotateStatus) !== Number(annotateStatus)) return false
     if (startBegin && (!item.startTime || item.startTime < startBegin)) return false

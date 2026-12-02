@@ -2,6 +2,7 @@
 // 病历池按「项目」组织：一个项目对应一批病历文件，项目详情里可导入/查看病历。
 // 演示环境把新建项目存在 localStorage，刷新不丢；真实接口接入时替换 load/save 即可。
 import { getDemoAllRecords } from '@/mock/proofreadDemo'
+import { PROJECT_ID_PREFIX, buildProjectId, buildFileId, buildAnnotateId } from '@/utils/cotId'
 
 const STORAGE_KEY = 'cot-project-list'
 // 演示项目的编辑覆盖层：演示数据是常量，编辑结果单独存一份，刷新后仍生效
@@ -23,7 +24,7 @@ export const PROJECT_STATUS_OPTIONS = [
 // 演示项目：通过 offset/count 从演示病历里切一段作为该项目的文件
 export const DEMO_PROJECTS = [
   {
-    projectId: 'PRJ20261101001',
+    projectId: 'PRJ2026-0001',
     annotateTimes: 4,
     name: '枣庄市立医院心血管内科标注项目',
     hospitalName: '枣庄市立医院',
@@ -31,44 +32,44 @@ export const DEMO_PROJECTS = [
     creator: '张伟',
     createTime: '2026-11-01 09:12:00',
     recordOffset: 0,
-    recordCount: 5
+    recordCount: 25
   },
   {
-    projectId: 'PRJ20261105002',
+    projectId: 'PRJ2026-0002',
     annotateTimes: 3,
     name: '滕州市中心人民医院神经内科标注项目',
     hospitalName: '滕州市中心人民医院',
     departmentName: '神经内科',
     creator: '张伟',
     createTime: '2026-11-05 14:30:00',
-    recordOffset: 5,
-    recordCount: 5
+    recordOffset: 25,
+    recordCount: 25
   },
   {
-    projectId: 'PRJ20261112003',
+    projectId: 'PRJ2026-0003',
     annotateTimes: 4,
     name: '枣庄市中医医院影像科标注项目',
     hospitalName: '枣庄市中医医院',
     departmentName: '影像科',
     creator: '李静',
     createTime: '2026-11-12 10:05:00',
-    recordOffset: 10,
-    recordCount: 5
+    recordOffset: 50,
+    recordCount: 25
   },
   {
-    projectId: 'PRJ20261120004',
+    projectId: 'PRJ2026-0004',
     annotateTimes: 2,
     name: '枣庄矿业集团中心医院急诊科标注项目',
     hospitalName: '枣庄矿业集团中心医院',
     departmentName: '急诊科',
     creator: '李静',
     createTime: '2026-11-20 16:40:00',
-    recordOffset: 15,
-    recordCount: 5
+    recordOffset: 75,
+    recordCount: 25
   },
   {
     // 只创建未导入病历：用于演示「未分配」
-    projectId: 'PRJ20261128005',
+    projectId: 'PRJ2026-0005',
     annotateTimes: 4,
     name: '枣庄市妇幼保健院妇产科标注项目',
     hospitalName: '枣庄市妇幼保健院',
@@ -80,14 +81,44 @@ export const DEMO_PROJECTS = [
   }
 ]
 
+// 历史编号迁移：旧规则 PRJ+年月日+3位序号 → 新规则 PRJ年份-4位年度流水
+const LEGACY_ID_RE = /^PRJ(\d{8})\d{3}$/
+const migrateLegacyIds = (list) => {
+  if (!list.some(item => LEGACY_ID_RE.test(String(item.projectId || '')))) return list
+  const used = {}
+  const takeSerial = (year) => {
+    if (!used[year]) {
+      used[year] = new Set(
+        [...DEMO_PROJECTS, ...list]
+          .map(item => String(item.projectId || ''))
+          .filter(id => id.startsWith(`${PROJECT_ID_PREFIX}${year}-`))
+          .map(id => Number(id.slice(-4)) || 0)
+      )
+    }
+    let serial = 1
+    while (used[year].has(serial)) serial += 1
+    used[year].add(serial)
+    return serial
+  }
+  return list.map(item => {
+    if (!LEGACY_ID_RE.test(String(item.projectId || ''))) return item
+    const year = Number(String(item.createTime || '').slice(0, 4)) || new Date().getFullYear()
+    return { ...item, projectId: buildProjectId(year, takeSerial(year)) }
+  })
+}
+
 // 本地新建项目（演示环境）
 const readStored = () => {
+  let list = []
   try {
-    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
-    return Array.isArray(list) ? list : []
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
+    list = Array.isArray(parsed) ? parsed : []
   } catch (e) {
     return []
   }
+  const migrated = migrateLegacyIds(list)
+  if (migrated.some((item, index) => item.projectId !== list[index].projectId)) writeStored(migrated)
+  return migrated
 }
 
 const writeStored = (list) => {
@@ -113,12 +144,15 @@ export const loadProjects = () => {
 
 export const getProject = (projectId) => loadProjects().find(item => item.projectId === projectId) || null
 
-// 项目ID：PRJ + 年月日 + 三位序号
+// 项目ID：PRJ + 创建年份 + 4 位年度流水（见 utils/cotId.js）
 export const generateProjectId = () => {
-  const now = new Date()
-  const date = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
-  const used = loadProjects().filter(item => String(item.projectId).startsWith(`PRJ${date}`)).length
-  return `PRJ${date}${String(used + 1).padStart(3, '0')}`
+  const year = new Date().getFullYear()
+  const prefix = `${PROJECT_ID_PREFIX}${year}-`
+  const maxSerial = loadProjects()
+    .map(item => String(item.projectId))
+    .filter(id => id.startsWith(prefix))
+    .reduce((max, id) => Math.max(max, Number(id.slice(prefix.length)) || 0), 0)
+  return buildProjectId(year, maxSerial + 1)
 }
 
 export const createProject = ({ name, hospitalName, departmentName, creator, annotateTimes = 4 }) => {
@@ -161,19 +195,61 @@ export const updateProject = (projectId, patch = {}) => {
   return getProject(projectId)
 }
 
-// 项目下的病历：演示项目按 offset/count 切分，新建项目暂无病历
+// 项目下的原始病历（未套编号）：演示项目按 offset/count 从演示病历里切一段
+const sliceProjectRecords = (project) => {
+  if (!project || !project.recordCount) return []
+  const all = getDemoAllRecords()
+  return all.slice(project.recordOffset, project.recordOffset + project.recordCount)
+}
+
+// 项目下的病历：套上「项目-文件-标注」三级编号
 export const getProjectRecords = (projectId) => {
   const project = getProject(projectId)
-  if (!project) return []
-  if (!project.recordCount) return []
-  const all = getDemoAllRecords()
-  return all.slice(project.recordOffset, project.recordOffset + project.recordCount).map(item => ({
-    ...item,
-    projectId: project.projectId,
-    agencyName: project.hospitalName || item.agencyName,
-    departmentName: project.departmentName || item.departmentName
-  }))
+  return sliceProjectRecords(project).map((item, index) => withCotIdsByProject(item, project, index + 1))
 }
+
+// 给一条病历套编号：文件序号按项目内导入顺序，标注序号按第几次标注
+// 原始 id 保持不变，详情页仍按 id 取数，避免编号与查询键耦合
+const withCotIdsByProject = (record, project, fileNo) => {
+  if (!record) return record
+  const no = fileNo || findFileNo(record.id)
+  if (!project || !no) return record
+  const fileId = buildFileId(project.projectId, no)
+  const annotateVersions = (record.annotateVersions || []).map((item, index) => ({
+    ...item,
+    id: buildAnnotateId(fileId, index + 1)
+  }))
+  return {
+    ...record,
+    fileId,
+    annotateVersions,
+    annotateId: annotateVersions.length ? annotateVersions[annotateVersions.length - 1].id : '',
+    projectId: project.projectId,
+    agencyName: project.hospitalName || record.agencyName,
+    departmentName: project.departmentName || record.departmentName
+  }
+}
+
+// 反查该病历在所属项目中的文件序号（1 开始）
+const findFileNo = (recordId) => {
+  for (const project of loadProjects()) {
+    const index = sliceProjectRecords(project).findIndex(item => String(item.id) === String(recordId))
+    if (index > -1) return index + 1
+  }
+  return 0
+}
+
+// 任务/专家端等没有显式项目上下文的地方：按病历反查所属项目后再套编号
+export const withCotIds = (record) => {
+  if (!record || record.fileId) return record
+  for (const project of loadProjects()) {
+    const index = sliceProjectRecords(project).findIndex(item => String(item.id) === String(record.id))
+    if (index > -1) return withCotIdsByProject(record, project, index + 1)
+  }
+  return record
+}
+
+export const withCotIdsList = (list) => (Array.isArray(list) ? list.map(withCotIds) : [])
 
 // 项目状态：没病历=未分配；全部审核通过=已完成；其余=进行中
 export const resolveProjectStatus = (project) => {

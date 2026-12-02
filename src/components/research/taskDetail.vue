@@ -45,7 +45,7 @@
         <em class="record-count">{{ rows.length }} 条标注记录</em>
       </div>
       <commonTable class="singleTable annotateTable" :data="rows">
-        <el-table-column prop="annotateId" label="标注ID" :min-width="echartsToPx(170)">
+        <el-table-column prop="annotateId" label="标注ID" :min-width="echartsToPx(240)">
           <template #default="{ row }">{{ row.annotateId || '-' }}</template>
         </el-table-column>
         <el-table-column label="标注状态" :min-width="echartsToPx(110)">
@@ -80,6 +80,7 @@ import { ArrowRight } from '@element-plus/icons-vue'
 import commonTable from '@/components/common/commonTable.vue'
 import { echartsToPx } from '@/utils/utils.js'
 import { getDemoRecords } from '@/mock/proofreadDemo'
+import { withCotIdsList } from '@/mock/projectDemo'
 
 const route = useRoute()
 const router = useRouter()
@@ -94,7 +95,7 @@ const ANNOTATE_STATUS_LABEL = { 1: '待标注', 2: '标注中', 3: '标注完成
 // 审核状态：0 - / 1 待审核 / 2 审核通过 / 3 审核未通过 / 4 审核中
 const REVIEW_LABEL = { 0: '-', 1: '待审核', 2: '审核通过', 3: '审核未通过', 4: '审核中' }
 
-const records = computed(() => (allocateId.value ? getDemoRecords(allocateId.value) : []))
+const records = computed(() => (allocateId.value ? withCotIdsList(getDemoRecords(allocateId.value)) : []))
 const recordTotal = computed(() => records.value.length)
 const earliestTime = computed(() => {
   const times = records.value.map((item) => item.createTime || '').filter(Boolean).sort()

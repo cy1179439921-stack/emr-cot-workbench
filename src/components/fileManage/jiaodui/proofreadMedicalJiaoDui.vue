@@ -55,6 +55,7 @@
             type="button"
             class="versionTab"
             :class="{ 'is-active': activeVersion === item.version }"
+            :title="item.id"
             @click="activeVersion = item.version">
             <span class="versionLine">
               <span class="versionName">{{ item.annotator || '-' }}</span>

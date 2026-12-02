@@ -7,7 +7,7 @@
       <div class="titleSearch">
         <el-form ref="searchForm" class="commonSearch" :inline="true" :model="searchInfo" @submit.prevent>
           <el-form-item label="文件ID" class="form-query-select">
-            <el-input v-model="searchInfo.id" clearable placeholder="请填写内容" maxlength="19" @keyup.enter="onSubmit" oninput="value=value.replace(/[^\d.]/g,'')"></el-input>
+            <el-input v-model="searchInfo.id" clearable placeholder="项目-文件 编号" maxlength="32" @keyup.enter="onSubmit"></el-input>
           </el-form-item>
           <el-form-item label="文件状态" class="form-query-select">
             <commonMultipleSelect v-model="searchInfo.proofreadStatusList" :options="statusOption" placeholder="请选择一项"/>
@@ -73,7 +73,7 @@
               <div class="annotateSubWrap">
                 <div class="annotateSubTitle">标注列表</div>
                 <el-table class="annotateSubTable" :data="getAnnotateRows(scope.row)" size="small">
-                  <el-table-column prop="annotateId" label="标注ID" :min-width="echartsToPx(150)"></el-table-column>
+                  <el-table-column prop="annotateId" label="标注ID" :min-width="echartsToPx(230)"></el-table-column>
                   <el-table-column label="标注状态" :min-width="echartsToPx(100)">
                     <template #default="row">
                       <div class="statusCell">
@@ -99,9 +99,9 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="文件ID" :min-width="echartsToPx(170)">
+          <el-table-column label="文件ID" :min-width="echartsToPx(220)">
             <template #default="scope">
-              <span class="fileIdLink" @click="toggleAnnotate(scope.row)">{{ scope.row.id }}</span>
+              <span class="fileIdLink" :title="scope.row.id" @click="toggleAnnotate(scope.row)">{{ scope.row.fileId || scope.row.id }}</span>
             </template>
           </el-table-column>
           <el-table-column label="文件状态" :min-width="echartsToPx(100)">
@@ -245,7 +245,7 @@ import router from '@/router'
 import assignmentLabels from './assignmentLabels.vue'
 import { echartsToPx } from '@/utils/utils.js'
 import warningPng from '@/assets/warningPng.png'
-import { getProjectRecords } from '@/mock/projectDemo'
+import { getProjectRecords, withCotIdsList } from '@/mock/projectDemo'
 import { emitter } from '@/utils/bus'
 import { getDemoRecords, getDemoAllRecords, DEMO_USER_OPTIONS, FILE_DISPLAY_STATUS_OPTIONS, REVIEW_STATUS_OPTIONS, toFileDisplayStatus, toReviewStatus } from '@/mock/proofreadDemo'
 import { loadCotExportRecords } from '@/mock/cotExportData'
@@ -393,8 +393,9 @@ const getListData = async() => {
     const baseRecords = props.allocateId
       ? getDemoRecords(props.allocateId)
       : (props.projectId ? getProjectRecords(props.projectId) : getDemoAllRecords())
-    tableData.value = baseRecords
-      .filter(item => !params.id || item.id.toLowerCase().includes(String(params.id).toLowerCase()))
+    // 统一套上「项目-文件-标注」编号，未归属项目的病历保持原样
+    tableData.value = withCotIdsList(baseRecords)
+      .filter(item => !params.id || String(item.fileId || item.id).toLowerCase().includes(String(params.id).toLowerCase()))
       .filter(item => !params.proofreadStatusList?.length || params.proofreadStatusList.includes(toFileDisplayStatus(item.proofreadStatus)))
       .filter(item => !startDate || item.createTime.slice(0, 10) >= startDate)
       .filter(item => !endDate || item.createTime.slice(0, 10) <= endDate)
