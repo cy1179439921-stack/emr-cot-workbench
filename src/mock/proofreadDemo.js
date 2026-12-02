@@ -55,10 +55,11 @@ export const toFileDisplayStatus = (proofreadStatus) => FILE_DISPLAY_STATUS_MAP[
 
 // ===================== 审核状态常量 =====================
 // 审核状态独立于文件状态，表示审核流程的结果
-// 0: "-"（未进入审核） 1: 待审核 2: 审核通过 3: 审核未通过
+// 0: "-"（未进入审核） 1: 待审核 2: 审核通过 3: 审核未通过 4: 审核中
 export const REVIEW_STATUS_OPTIONS = [
   { label: '-', value: 0 },
   { label: '待审核', value: 1 },
+  { label: '审核中', value: 4 },
   { label: '审核通过', value: 2 },
   { label: '审核未通过', value: 3 }
 ]
@@ -73,7 +74,7 @@ export const PROOFREAD_TO_REVIEW_STATUS = {
   1: 0, // 待校对 → -
   2: 0, // 校对中 → -
   3: 0, // 待复核 → -
-  4: 0, // 复核中 → -
+  4: 4, // 复核中 → 审核中
   5: 1, // 待审核 → 待审核
   7: 2, // 审核通过 → 审核通过
   8: 3 // 审核未通过 → 审核未通过
@@ -199,12 +200,15 @@ const buildRecords = (taskId, status, taskIndex = 0) => Array.from({ length: 5 }
   const annotateVersions = Array.from({ length: versionCount }, (_, vi) => {
     const isLast = vi === versionCount - 1
     const finished = !(proofreadStatus === 2 && isLast)
+    const day = String(10 + vi * 2).padStart(2, '0')
     return {
+      id: `BL-${String(taskId).slice(-4)}-${serial}-${vi + 1}`,
       version: `V${vi + 1}`,
       annotator: annotators[(taskIndex + index + vi) % annotators.length],
-      finishedAt: finished
-        ? `2026-08-${String(10 + vi * 2).padStart(2, '0')} 1${vi % 9}:30:00`
-        : '',
+      startedAt: `2026-08-${day} 1${vi % 9}:05:00`,
+      finishedAt: finished ? `2026-08-${day} 1${vi % 9}:58:00` : '',
+      // 历史版本默认已审核通过，最新版本跟随整份病历的审核状态
+      reviewStatus: isLast ? reviewStatus : 2,
       status: finished ? 'DONE' : 'PROGRESS'
     }
   })
@@ -213,6 +217,7 @@ const buildRecords = (taskId, status, taskIndex = 0) => Array.from({ length: 5 }
     documentId: `EMR-${String(taskId).substring(0, 8)}-${serial}`,
     proofreadStatus,
     annotateCount: annotateVersions.length,
+    annotateId: annotateVersions.length ? annotateVersions[annotateVersions.length - 1].id : '',
     annotateVersions,
     rejectReason,
     reviewStatus,

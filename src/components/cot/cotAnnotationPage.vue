@@ -16,13 +16,13 @@
           <el-form-item label="文件ID">
             <el-input v-model="searchInfo.fileId" placeholder="请填写内容" clearable @keyup.enter="onSearch" />
           </el-form-item>
-          <el-form-item label="病历ID">
-            <el-input v-model="searchInfo.recordId" placeholder="请填写内容" clearable @keyup.enter="onSearch" />
+          <el-form-item label="标注ID">
+            <el-input v-model="searchInfo.annotateId" placeholder="请填写内容" clearable @keyup.enter="onSearch" />
           </el-form-item>
-          <el-form-item label="病历状态">
-            <el-select v-model="searchInfo.cotStatus" clearable placeholder="请选择一项">
+          <el-form-item label="标注状态">
+            <el-select v-model="searchInfo.annotateStatus" clearable placeholder="请选择一项">
               <el-option
-                v-for="item in COT_RECORD_STATUS_OPTIONS"
+                v-for="item in ANNOTATE_STATUS_OPTIONS"
                 :key="item.value"
                 :label="item.label"
                 :value="item.value"
@@ -43,7 +43,7 @@
               :disabled-seconds="disabledSeconds"
             />
           </el-form-item>
-          <el-form-item label="结束标注时间">
+          <el-form-item label="最后标注时间">
             <el-date-picker
               v-model="searchInfo.annotateEndRange"
               type="datetimerange"
@@ -72,13 +72,16 @@
         <el-button type="primary" @click="onStartAnnotation" v-if="!needCheckPermission || hadPermissionList.includes('编辑')">开始标注</el-button>
       </div>
       <CommonTable class="singleTable" :data="tableData" row-key="recordId">
-        <el-table-column prop="taskId" label="任务ID" min-width="190" />
         <el-table-column prop="recordId" label="文件ID" min-width="190" />
-        <el-table-column prop="documentId" label="病历ID" min-width="120" />
-        <el-table-column prop="departmentName" label="科室" min-width="120" />
-        <el-table-column prop="cotStatus" label="病历状态" min-width="110">
+        <el-table-column prop="annotateId" label="标注ID" min-width="180">
           <template #default="{ row }">
-            <el-tag :type="COT_RECORD_STATUS_TAG[row.cotStatus] || 'info'" size="small">{{ COT_RECORD_STATUS_LABEL[row.cotStatus] || '-' }}</el-tag>
+            <span>{{ formatEmpty(row.annotateId) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="departmentName" label="科室" min-width="120" />
+        <el-table-column prop="annotateStatus" label="标注状态" min-width="110">
+          <template #default="{ row }">
+            <el-tag :type="ANNOTATE_STATUS_TAG[row.annotateStatus] || 'info'" size="small">{{ ANNOTATE_STATUS_LABEL[row.annotateStatus] || '-' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="startTime" label="开始标注时间" min-width="170">
@@ -86,7 +89,7 @@
             <span>{{ formatEmpty(row.startTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="endTime" label="结束标注时间" min-width="170">
+        <el-table-column prop="endTime" label="最后标注时间" min-width="170">
           <template #default="{ row }">
             <span>{{ formatEmpty(row.endTime) }}</span>
           </template>
@@ -124,22 +127,26 @@ import { getPagePermission } from '@/hooks/permissionHooks'
 import { ensureAnnotateTime } from '@/utils/annotateTime'
 import {
   DEMO_TASKS,
-  COT_RECORD_STATUS_OPTIONS,
-  COT_RECORD_STATUS_TAG,
-  COT_RECORD_STATUS_LABEL,
-  COT_RECORD_STATUS_SORT,
-  toCotRecordStatus
+  FILE_DISPLAY_STATUS_OPTIONS,
+  toFileDisplayStatus
 } from '@/mock/proofreadDemo'
 const { needCheckPermission, hadPermissionList } = getPagePermission('/medicalRecordProofreading')
 
 // 查询条件（cotStatus 为空字符串表示全部）
 const searchInfo = ref({
   fileId: '', // 文件ID（对应 recordId）
-  recordId: '', // 病历ID（对应 documentId）
-  cotStatus: '', // COT 病历状态：0-未完成 1-标注中 2-待审核 3-审核通过 4-审核未通过
+  annotateId: '', // 标注ID
+  annotateStatus: '', // 标注状态：1-待标注 2-标注中 3-标注完成
   annotateStartRange: [],
   annotateEndRange: []
 })
+// 标注状态三态（复用文件状态的口径）
+const ANNOTATE_STATUS_OPTIONS = FILE_DISPLAY_STATUS_OPTIONS
+const ANNOTATE_STATUS_TAG = { 1: 'info', 2: 'primary', 3: 'success' }
+const ANNOTATE_STATUS_LABEL = ANNOTATE_STATUS_OPTIONS.reduce((acc, item) => {
+  acc[item.value] = item.label
+  return acc
+}, {})
 
 // 当前页码
 const currentPage = ref(1)
@@ -197,30 +204,31 @@ function disabledSeconds(hour, minute, role, comparingDate) {
 // 通过 toCotRecordStatus 将文件状态映射为 COT 病历状态
 const buildMockCotRecords = () => DEMO_TASKS.flatMap(task =>
   task.records.map(record => {
-    const cotStatus = toCotRecordStatus(record.proofreadStatus)
+    const versions = Array.isArray(record.annotateVersions) ? record.annotateVersions : []
+    const first = versions[0]
+    const last = versions[versions.length - 1]
+    const annotateStatus = toFileDisplayStatus(record.proofreadStatus)
     return {
-      taskId: task.id,
       recordId: record.id,
-      documentId: record.documentId,
+      annotateId: record.annotateId || last?.id || '',
       departmentName: record.departmentName,
-      proofreadStatus: record.proofreadStatus,
-      cotStatus,
-      rejectReason: record.rejectReason || '',
-      startTime: record.proofreadStartTime || record.createTime,
-      endTime: record.proofreadStatus >= 5 ? (record.reviewStartTime !== '-' ? record.reviewStartTime : record.createTime) : '-'
+      annotateStatus,
+      // 待标注还没有开始标注，时间留空
+      startTime: annotateStatus === 1 ? '-' : (first?.startedAt || record.proofreadStartTime || record.createTime),
+      endTime: last?.finishedAt || '-'
     }
   })
 )
 
 // 对 mock 数据应用本地筛选（与查询条件保持一致）
 function filterMockRecords(records) {
-  const { fileId, recordId, cotStatus, annotateStartRange, annotateEndRange } = searchInfo.value
+  const { fileId, annotateId, annotateStatus, annotateStartRange, annotateEndRange } = searchInfo.value
   const [startBegin, startEnd] = annotateStartRange || []
   const [endBegin, endEnd] = annotateEndRange || []
   return records.filter(item => {
     if (fileId && !String(item.recordId).toLowerCase().includes(String(fileId).toLowerCase())) return false
-    if (recordId && !String(item.documentId).toLowerCase().includes(String(recordId).toLowerCase())) return false
-    if (cotStatus !== '' && Number(item.cotStatus) !== Number(cotStatus)) return false
+    if (annotateId && !String(item.annotateId).toLowerCase().includes(String(annotateId).toLowerCase())) return false
+    if (annotateStatus !== '' && Number(item.annotateStatus) !== Number(annotateStatus)) return false
     if (startBegin && (!item.startTime || item.startTime < startBegin)) return false
     if (startEnd && (!item.startTime || item.startTime > startEnd)) return false
     if (endBegin && (!item.endTime || item.endTime === '-' || item.endTime < endBegin)) return false
@@ -235,7 +243,8 @@ async function onSearch() {
   loading.value = true
   try {
     const filtered = filterMockRecords(buildMockCotRecords())
-    filtered.sort((a, b) => (COT_RECORD_STATUS_SORT[a.cotStatus] ?? 99) - (COT_RECORD_STATUS_SORT[b.cotStatus] ?? 99))
+    // 待标注排最前，其次标注中、标注完成
+    filtered.sort((a, b) => (a.annotateStatus ?? 99) - (b.annotateStatus ?? 99))
     tableData.value = filtered
     total.value = tableData.value.length
   } finally {
@@ -255,8 +264,8 @@ function viewCotRecord(row) {
 function onReset() {
   searchInfo.value = {
     fileId: '',
-    recordId: '',
-    cotStatus: '',
+    annotateId: '',
+    annotateStatus: '',
     annotateStartRange: [],
     annotateEndRange: []
   }

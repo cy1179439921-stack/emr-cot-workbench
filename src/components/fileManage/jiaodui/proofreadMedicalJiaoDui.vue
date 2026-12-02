@@ -45,25 +45,22 @@
         </div>
         <screenShot></screenShot>
       </header>
-      <!-- 标注版本切换：最多 4 个版本，每个版本记录标注人与完成时间 -->
+      <!-- 标注记录：不显示 V1/V2 版本号，直接展示标注人与开始标注时间，点击切换版本 -->
       <div class="versionStrip" v-if="showAnnotateMeta && annotateVersions.length">
-        <span class="versionLabel">标注版本：</span>
+        <span class="versionLabel">标注记录：</span>
         <div class="versionTabs">
           <button
             v-for="item in annotateVersions"
-            :key="item.version"
+            :key="item.id || item.version"
             type="button"
             class="versionTab"
             :class="{ 'is-active': activeVersion === item.version }"
             @click="activeVersion = item.version">
-            {{ item.version }}
+            <span class="versionName">{{ item.annotator || '-' }}</span>
+            <span class="versionTime">{{ item.startedAt || '未开始' }}</span>
+            <span class="versionReview" :class="'is-' + versionReviewValue(item)">{{ versionReviewLabel(item) }}</span>
           </button>
         </div>
-        <span class="versionMeta">
-          {{ activeVersionInfo.annotator || '-' }}
-          <em v-if="activeVersionInfo.finishedAt">· 完成于 {{ activeVersionInfo.finishedAt }}</em>
-          <em v-else class="is-progress">· 标注中</em>
-        </span>
       </div>
       <div class="content">
         <div class="stepBar">
@@ -513,11 +510,16 @@ const info = ref({})
 const annotateVersions = ref([])
 const annotateCount = ref(0)
 const activeVersion = ref('')
-const activeVersionInfo = computed(() =>
-  annotateVersions.value.find(item => item.version === activeVersion.value) ||
-  annotateVersions.value[annotateVersions.value.length - 1] ||
-  {}
-)
+// 版本审核状态：优先取版本自带状态；缺失时历史版本视为已通过，最新版本跟随整份病历
+const VERSION_REVIEW_TEXT = { 0: '-', 1: '待审核', 2: '审核通过', 3: '审核未通过', 4: '审核中' }
+const versionReviewValue = (item) => {
+  if (item?.reviewStatus !== undefined && item?.reviewStatus !== null) return Number(item.reviewStatus)
+  const list = annotateVersions.value
+  const isLast = list[list.length - 1] === item
+  if (!isLast) return 2
+  return Number(info.value.reviewStatus ?? 0)
+}
+const versionReviewLabel = (item) => VERSION_REVIEW_TEXT[versionReviewValue(item)] || '-'
 // 同步标注版本：兼容后端只返回次数、不返回明细的情况
 const syncAnnotateVersions = (record) => {
   const list = Array.isArray(record?.annotateVersions) ? record.annotateVersions : []

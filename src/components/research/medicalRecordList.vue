@@ -9,16 +9,10 @@
           <el-form-item label="文件ID" class="form-query-select">
             <el-input v-model="searchInfo.id" clearable placeholder="请填写内容" maxlength="19" @keyup.enter="onSubmit" oninput="value=value.replace(/[^\d.]/g,'')"></el-input>
           </el-form-item>
-          <el-form-item label="病历ID" class="form-query-select">
-            <el-input v-model="searchInfo.documentId" clearable placeholder="请填写内容" maxlength="19" @keyup.enter="onSubmit" oninput="value=value.replace(/[^\d.]/g,'')"></el-input>
-          </el-form-item>
           <el-form-item label="文件状态" class="form-query-select">
             <commonMultipleSelect v-model="searchInfo.proofreadStatusList" :options="statusOption" placeholder="请选择一项"/>
           </el-form-item>
-          <el-form-item label="审核状态" class="form-query-select">
-            <commonMultipleSelect v-model="searchInfo.reviewStatusList" :options="reviewStatusOption" placeholder="请选择一项"/>
-          </el-form-item>
-          <el-form-item label="所属医院-科室" class="form-query-select">
+          <el-form-item label="医院-科室" class="form-query-select">
             <el-cascader
               v-model="searchInfo.department"
               :options="departmentOptions"
@@ -27,13 +21,6 @@
               collapse-tags-tooltip
               clearable
             />
-          </el-form-item>
-          <!-- <el-form-item label="所属医院" class="form-query-select">
-            <commonMultipleSelect v-model="searchInfo.agencyIds" :options="agencyList" placeholder="请选择一项"/>
-          </el-form-item> -->
-
-          <el-form-item label="校对人" class="form-query-select">
-            <commonMultipleSelect v-model="searchInfo.proofreaderIds" :options="creatorGroupOptions" placeholder="请选择一项"/>
           </el-form-item>
           <el-form-item label="上传时间" class="form-query-select">
             <el-date-picker
@@ -79,10 +66,45 @@
         </div>
       </header>
       <div class="tableMain">
-        <commonTable class="singleTable btnsLastCell" :data="tableData">
-          <el-table-column prop="id" label="文件ID" :min-width="echartsToPx(150)"></el-table-column>
-          <el-table-column prop="documentId" label="病历ID" :min-width="echartsToPx(120)"></el-table-column>
-          <el-table-column prop="status" label="文件状态" :min-width="echartsToPx(80)">
+        <commonTable ref="recordTable" class="singleTable btnsLastCell" :data="tableData">
+          <!-- 展开行：该病历对应的标注列表（两次标注就是两条） -->
+          <el-table-column type="expand" width="34">
+            <template #default="scope">
+              <div class="annotateSubWrap">
+                <div class="annotateSubTitle">标注列表</div>
+                <el-table class="annotateSubTable" :data="getAnnotateRows(scope.row)" size="small">
+                  <el-table-column prop="annotateId" label="标注ID" :min-width="echartsToPx(150)"></el-table-column>
+                  <el-table-column label="标注状态" :min-width="echartsToPx(100)">
+                    <template #default="row">
+                      <div class="statusCell">
+                        <span class="statusDot" :class="ANNOTATE_STATUS_CONFIG[row.row.annotateStatus].dotClass"></span>
+                        <span>{{ ANNOTATE_STATUS_CONFIG[row.row.annotateStatus].label }}</span>
+                      </div>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="审核状态" :min-width="echartsToPx(110)">
+                    <template #default="row">
+                      <span :class="{ 'reviewEmpty': row.row.reviewStatus === 0 }">{{ getReviewLabel(row.row.reviewStatus) }}</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="annotator" label="标注人" :min-width="echartsToPx(110)"></el-table-column>
+                  <el-table-column prop="startedAt" label="开始标注时间" :min-width="echartsToPx(160)"></el-table-column>
+                  <el-table-column prop="finishedAt" label="最后标注时间" :min-width="echartsToPx(160)"></el-table-column>
+                  <el-table-column label="操作" :width="echartsToPx(90)">
+                    <template #default>
+                      <el-button type="primary" link @click="viewRow(scope.row)">查看</el-button>
+                    </template>
+                  </el-table-column>
+                </el-table>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="文件ID" :min-width="echartsToPx(170)">
+            <template #default="scope">
+              <span class="fileIdLink" @click="toggleAnnotate(scope.row)">{{ scope.row.id }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="文件状态" :min-width="echartsToPx(100)">
             <template #default="scope">
               <div class="statusCell">
                 <span
@@ -101,17 +123,10 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column prop="reviewStatus" label="审核状态" :min-width="echartsToPx(90)">
-            <template #default="scope">
-              <span>{{ getReviewStatusLabel(scope.row) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="proofreaders" label="校对人" :min-width="echartsToPx(140)"></el-table-column>
-          <el-table-column prop="proofreadStartTime" label="开始校对时间" :min-width="echartsToPx(140)"></el-table-column>
           <el-table-column prop="agencyName" label="医院" :min-width="echartsToPx(140)"></el-table-column>
-          <el-table-column prop="departmentName" label="科室" :min-width="echartsToPx(70)"></el-table-column>
-          <el-table-column prop="createTime" label="上传时间" :min-width="echartsToPx(140)"></el-table-column>
-          <el-table-column label="操作" fixed="right" :min-width="echartsToPx(allocateId ? 160 : 126)">
+          <el-table-column prop="departmentName" label="科室" :min-width="echartsToPx(90)"></el-table-column>
+          <el-table-column prop="createTime" label="上传时间" :min-width="echartsToPx(150)"></el-table-column>
+          <el-table-column label="操作" fixed="right" :min-width="echartsToPx(allocateId ? 150 : 110)">
             <template #default="scope">
               <el-button type="primary" link @click="viewRow(scope.row)">查看</el-button>
               <el-button type="danger" link @click="handlerRow(scope.row,true)" v-if="(!allocateId || demo) && (!needCheckPermission || hadPermissionList.includes('删除病历')) && canDeleteRecord(scope.row)">删除</el-button>
@@ -286,10 +301,6 @@ const statusOption = FILE_DISPLAY_STATUS_OPTIONS
 const reviewStatusOption = REVIEW_STATUS_OPTIONS
 const getStatusConfig = (status) => statusOption.find(item => item.value === toFileDisplayStatus(status))
 const getReviewStatusValue = (row) => row.reviewStatus ?? toReviewStatus(row.proofreadStatus)
-const getReviewStatusLabel = (row) => {
-  const val = getReviewStatusValue(row)
-  return reviewStatusOption.find(item => item.value === val)?.label || '-'
-}
 // 删除条件：文件状态为待校对且审核状态为"-" 或 文件状态为待复核且审核状态为"审核通过"
 const canDeleteRecord = (row) => {
   const fileStatus = toFileDisplayStatus(row.proofreadStatus)
@@ -299,14 +310,38 @@ const canDeleteRecord = (row) => {
   return false
 }
 
+// 二级表：标注状态三态配置
+const ANNOTATE_STATUS_CONFIG = {
+  1: { label: '待标注', dotClass: 'statusDot1' },
+  2: { label: '标注中', dotClass: 'statusDot2' },
+  3: { label: '标注完成', dotClass: 'statusDot3' }
+}
+// 二级表数据：一份病历对应多条标注记录；没有标注记录时展示一条「待标注」占位
+const getAnnotateRows = (row) => {
+  const list = Array.isArray(row?.annotateVersions) ? row.annotateVersions : []
+  if (!list.length) {
+    return [{ annotateId: '-', annotateStatus: 1, reviewStatus: 0, annotator: '-', startedAt: '-', finishedAt: '-' }]
+  }
+  return list.map(item => ({
+    annotateId: item.id || '-',
+    annotateStatus: item.status === 'PROGRESS' ? 2 : 3,
+    reviewStatus: Number(item.reviewStatus ?? 0),
+    annotator: item.annotator || '-',
+    startedAt: item.startedAt || '-',
+    finishedAt: item.finishedAt || '-'
+  }))
+}
+const getReviewLabel = (value) => reviewStatusOption.find(item => item.value === Number(value))?.label || '-'
+// 点击文件ID展开/收起该文件的标注列表
+const recordTable = ref(null)
+const toggleAnnotate = (row) => {
+  recordTable.value?.tableRef?.toggleRowExpansion(row)
+}
 const creatorGroupOptions = ref([])
 const resetParams = () => {
   searchInfo.value = {
     id: '',
-    proofreadStatusList: [],
-    reviewStatusList: [],
-    proofreaderIds: [],
-    reviewerIds: []
+    proofreadStatusList: []
   }
   currentPage.value = 1
   getListData()
@@ -349,13 +384,9 @@ const getListData = async() => {
     const baseRecords = props.allocateId ? getDemoRecords(props.allocateId) : getDemoAllRecords()
     tableData.value = baseRecords
       .filter(item => !params.id || item.id.toLowerCase().includes(String(params.id).toLowerCase()))
-      .filter(item => !params.documentId || item.documentId.toLowerCase().includes(String(params.documentId).toLowerCase()))
       .filter(item => !params.proofreadStatusList?.length || params.proofreadStatusList.includes(toFileDisplayStatus(item.proofreadStatus)))
-      .filter(item => !params.reviewStatusList?.length || params.reviewStatusList.includes(getReviewStatusValue(item)))
       .filter(item => !startDate || item.createTime.slice(0, 10) >= startDate)
       .filter(item => !endDate || item.createTime.slice(0, 10) <= endDate)
-      .filter(item => !params.proofreaderIds?.length || params.proofreaderIds.includes(item.proofreaders))
-      .filter(item => !params.reviewerIds?.length || params.reviewerIds.includes(item.reviewers))
     total.value = tableData.value.length
     return
   }
@@ -917,6 +948,43 @@ watch(
   &.is-max {
     font-weight: 600;
     color: #f59f0c;
+  }
+}
+</style>
+
+<style scoped lang="scss">
+/* 二级标注列表：展开后贴在文件行下方 */
+.annotateSubWrap {
+  padding: 8px 16px 12px 44px;
+  background: var(--theme-fill);
+
+  .annotateSubTitle {
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--theme-text-2);
+  }
+
+  .annotateSubTable {
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--theme-card);
+  }
+
+  .reviewEmpty {
+    color: var(--theme-text-3);
+  }
+}
+
+.fileIdLink {
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  color: var(--theme-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    opacity: 0.75;
   }
 }
 </style>
