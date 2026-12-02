@@ -245,6 +245,8 @@ import router from '@/router'
 import assignmentLabels from './assignmentLabels.vue'
 import { echartsToPx } from '@/utils/utils.js'
 import warningPng from '@/assets/warningPng.png'
+import { getProjectRecords } from '@/mock/projectDemo'
+import { emitter } from '@/utils/bus'
 import { getDemoRecords, getDemoAllRecords, DEMO_USER_OPTIONS, FILE_DISPLAY_STATUS_OPTIONS, REVIEW_STATUS_OPTIONS, toFileDisplayStatus, toReviewStatus } from '@/mock/proofreadDemo'
 import { loadCotExportRecords } from '@/mock/cotExportData'
 const medicalRecordListStore = useMedicalRecordListStore()
@@ -268,6 +270,11 @@ const props = defineProps({
   demo: {
     type: Boolean,
     default: false
+  },
+  // 项目详情模式：只展示该项目下的病历
+  projectId: {
+    type: [String, Number],
+    default: ''
   },
   // 任务详情模式：隐藏表头上方的查询筛选区域
   hideQueryHeader: {
@@ -377,17 +384,22 @@ const appendExportFallback = async () => {
 }
 // 获取列表数据
 const getListData = async() => {
+  // 演示数据不经过接口拦截器，需要手动收放加载态，否则空项目会一直显示「加载中」
+  emitter.emit('showLoading')
   if (props.demo) {
     const params = searchInfo.value || {}
     const [startDate, endDate] = params.time || []
     // 病历池模式（无 allocateId）展示所有任务的病历；任务详情模式展示指定任务的病历
-    const baseRecords = props.allocateId ? getDemoRecords(props.allocateId) : getDemoAllRecords()
+    const baseRecords = props.allocateId
+      ? getDemoRecords(props.allocateId)
+      : (props.projectId ? getProjectRecords(props.projectId) : getDemoAllRecords())
     tableData.value = baseRecords
       .filter(item => !params.id || item.id.toLowerCase().includes(String(params.id).toLowerCase()))
       .filter(item => !params.proofreadStatusList?.length || params.proofreadStatusList.includes(toFileDisplayStatus(item.proofreadStatus)))
       .filter(item => !startDate || item.createTime.slice(0, 10) >= startDate)
       .filter(item => !endDate || item.createTime.slice(0, 10) <= endDate)
     total.value = tableData.value.length
+    emitter.emit('closeLoading')
     return
   }
   const { time } = searchInfo.value
@@ -395,6 +407,7 @@ const getListData = async() => {
   const baseParams = {
     pageNum: ensureNum(currentPage.value, 1),
     pageSize: ensureNum(limit.value, 20),
+    projectId: props.projectId || undefined,
     ...searchInfo.value,
     uploadStartTime: time?.length ? time[0] : undefined,
     uploadEndTime: time?.length ? time[1] : undefined
@@ -420,6 +433,7 @@ const getListData = async() => {
   if (!props.allocateId) {
     await appendExportFallback()
   }
+  emitter.emit('closeLoading')
 }
 
 // 新增

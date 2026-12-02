@@ -107,7 +107,9 @@ const routes = [
         // component: () => import('../components/research/proofreadingManagement.vue'),
         redirect: '/proofreadingManagement/medicalRecordPool',
         children: [
-          { name: 'medicalRecordPool', path: '/proofreadingManagement/medicalRecordPool', title: '病历池', meta: { activeName: 'proofreadingManagement' }, component: () => import('../components/research/medicalRecordPool.vue') },
+          // 病历池先展示项目列表，项目详情才是文件列表
+          { name: 'medicalRecordPool', path: '/proofreadingManagement/medicalRecordPool', title: '病历池', meta: { activeName: 'proofreadingManagement' }, component: () => import('../components/research/projectList.vue') },
+          { name: 'projectDetail', path: '/proofreadingManagement/projectDetail', title: '项目详情', type: 1, meta: { activeName: 'proofreadingManagement' }, component: () => import('../components/research/projectDetail.vue') },
           { name: 'taskManagement', path: '/proofreadingManagement/taskManagement', title: '任务管理', meta: { activeName: 'proofreadingManagement' }, component: () => import('../components/research/taskManagement.vue') }
         ]
       },
