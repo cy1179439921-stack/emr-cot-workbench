@@ -7,9 +7,26 @@ import { createSvgIconsPlugin } from 'vite-plugin-svg-icons'
 import versionUpdatePlugin from './plugin/versionUpdatePlugin'
 import pxtorem from 'postcss-pxtorem'
 const pathSrc = path.resolve(__dirname, 'src')
-const pythonDomain = 'http://10.31.0.130:8366' // / CI测试服
-// const pythonDomain = 'http://10.31.0.130:8342' // / CI测试服
+// 后端拆成两个服务，不要再混用：
+//   8365 = 管理后台（/admin/**、/verifyStat/**、/system/**、/verifyCotRecord/pageList 等 168 个接口）
+//   8366 = 专家端（/expert/**、/portal/**、/callback/** 等 56 个接口，管理端接口在这里全是 404）
+const adminDomain = 'http://10.31.0.130:8365' // / CI测试服-管理后台
+const expertDomain = 'http://10.31.0.130:8366' // / CI测试服-专家端
+// 管理后台 dev 起在 8081、专家端起在 8080（与 utils/platform.js 的 ADMIN_PORTS 一致），
+// 两端共用的 /verifyCotRecord/** 按所在端决定去哪个服务
+const devPort = Number((process.argv.join(' ').match(/--port[=\s]+(\d+)/) || [])[1] || 8080)
+const pythonDomain = devPort === 8081 ? adminDomain : expertDomain
 const minioDomain = 'http://192.168.43.162:9000/' // minio域名
+// 统一生成代理项：/api 前缀去掉后转发到目标服务的 /api
+const apiProxy = (domain) => ({
+  target: `${domain}/api`,
+  changeOrigin: true,
+  // 后端不可达时快速失败（默认要等 30s+，会把页面拖得很卡）
+  timeout: 5000,
+  proxyTimeout: 5000,
+  // eslint-disable-next-line no-shadow
+  rewrite: (path) => path.replace('/api', '')
+})
 const now = new Date().getTime()
 export default defineConfig({
   define: {
@@ -42,15 +59,16 @@ export default defineConfig({
       ignored: ['**/dist*/**', '**/.screenshots/**', '**/node_modules/**']
     },
     proxy: {
-      '/api': {
-        target: `${pythonDomain}/api`,
-        changeOrigin: true,
-        // 后端不可达时快速失败（默认要等 30s+，会把页面拖得很卡）
-        timeout: 5000,
-        proxyTimeout: 5000,
-        // eslint-disable-next-line no-shadow
-        rewrite: (path) => path.replace('/api', '')
-      },
+      // 只存在于管理后台服务的接口：无论从哪一端发起都走 8365，否则会 404
+      '/api/system': apiProxy(adminDomain),
+      '/api/admin': apiProxy(adminDomain),
+      '/api/verifyStat': apiProxy(adminDomain),
+      // 只存在于专家端服务的接口：固定走 8366
+      '/api/expert': apiProxy(expertDomain),
+      '/api/portal': apiProxy(expertDomain),
+      '/api/callback': apiProxy(expertDomain),
+      // 其余（两端共有）：跟随当前 dev 端的后端
+      '/api': apiProxy(pythonDomain),
       '/minio': {
         target: `${minioDomain}`,
         changeOrigin: true,
