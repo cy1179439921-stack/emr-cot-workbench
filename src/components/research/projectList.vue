@@ -20,11 +20,6 @@
               <el-option v-for="item in allDepartments" :key="item" :label="item" :value="item" />
             </el-select>
           </el-form-item>
-          <el-form-item label="项目状态" class="form-query-select">
-            <el-select v-model="search.status" clearable placeholder="请选择一项">
-              <el-option v-for="item in PROJECT_STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
-          </el-form-item>
           <el-form-item label="创建时间" class="form-query-select">
             <el-date-picker
               v-model="search.time"
@@ -47,49 +42,77 @@
     <!-- 项目列表（卡片） -->
     <div class="list-section">
       <header class="table-header">
-        <div>项目列表</div>
-        <el-button type="primary" @click="openCreate">
-          <i class="iconfont icon-tianjia-1"></i>
-          <span>创建项目</span>
-        </el-button>
+        <div class="phLeft">
+          <h2 class="phTitle">标注项目</h2>
+          <span class="phCount">{{ filteredProjects.length }} 个</span>
+        </div>
+        <div class="phRight">
+          <div class="statusTabs">
+            <button
+              v-for="tab in statusTabs"
+              :key="tab.value || 'all'"
+              type="button"
+              class="statusTab"
+              :class="{ 'is-active': applied.status === tab.value }"
+              @click="setStatus(tab.value)">
+              {{ tab.label }}
+              <em>{{ statusCounts[tab.value] || 0 }}</em>
+            </button>
+          </div>
+          <el-button type="primary" class="createBtn" @click="openCreate">创建项目</el-button>
+        </div>
       </header>
 
       <div class="projectGrid">
-        <article v-for="item in pagedProjects" :key="item.projectId" class="projectCard">
-          <div class="pcHead">
-            <span class="pcDot"></span>
-            <h3 class="pcName" :title="item.name">{{ item.name }}</h3>
-            <span class="pcStatus" :class="'is-' + statusOf(item).value">{{ statusOf(item).label }}</span>
-          </div>
+        <article
+          v-for="item in pagedProjects"
+          :key="item.projectId"
+          class="dossier"
+          :class="'is-' + statusOf(item).value.toLowerCase()">
+          <span class="dossierSpine"></span>
 
-          <div class="pcStats">
-            <div class="statBox">
-              <strong>{{ statsOf(item).total }}</strong>
-              <span>病历数</span>
+          <div class="dossierBody">
+            <div class="dossierTop">
+              <span class="dossierNo" :title="item.projectId">{{ item.projectId }}</span>
+              <span class="dossierSeal">{{ statusOf(item).label }}</span>
             </div>
-            <div class="statBox">
-              <strong>{{ statsOf(item).done }}</strong>
-              <span>已完成</span>
+
+            <h3 class="dossierName" :title="item.name">{{ item.name }}</h3>
+
+            <div v-if="statsOf(item).total" class="dossierRuler">
+              <div class="rulerHead">
+                <p class="rulerFigures">
+                  <strong>{{ statsOf(item).done }}</strong>
+                  <span>/ {{ statsOf(item).total }} 份已标注</span>
+                </p>
+              </div>
+              <div class="rulerTrack">
+                <i class="rulerFill" :style="{ width: percentOf(item) + '%' }"></i>
+              </div>
             </div>
-          </div>
+            <div v-else class="dossierRuler isEmpty">
+              <p>尚未导入病历</p>
+            </div>
 
-          <div class="pcMeta">
-            <p><span>项目ID</span><b>{{ item.projectId }}</b></p>
-            <p><span>所属医院</span><b>{{ item.hospitalName || '-' }}</b></p>
-            <p><span>所属科室</span><b>{{ item.departmentName || '-' }}</b></p>
-            <p><span>创建人</span><b>{{ item.creator || '-' }}</b></p>
-            <p><span>创建时间</span><b>{{ item.createTime || '-' }}</b></p>
-          </div>
+            <p class="dossierPlace">
+              <span>{{ item.hospitalName || '未填写医院' }}</span>
+              <i class="placeRule"></i>
+              <span>{{ item.departmentName || '未填写科室' }}</span>
+            </p>
 
-          <div class="pcFoot">
-            <el-button @click="goDetail(item)">详情</el-button>
+            <div class="dossierFoot">
+              <span class="footBy">{{ item.creator || '-' }} 创建</span>
+              <span class="footEnd">
+                <span class="footDate">{{ shortDate(item.createTime) }}</span>
+                <button type="button" class="openLink" @click="goDetail(item)">查看项目</button>
+              </span>
+            </div>
           </div>
         </article>
 
         <div v-if="!filteredProjects.length" class="projectEmpty">
-          <i class="iconfont icon-wenjianjia"></i>
-          <p>还没有符合条件的项目</p>
-          <span>点击右上角「创建项目」录入项目信息，创建后即可导入病历</span>
+          <p class="emptyTitle">这里还没有项目</p>
+          <span>创建一个项目，把同一家医院、同一科室的病历归到一起，再分配标注。</span>
         </div>
       </div>
 
@@ -151,7 +174,6 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/store/user'
 import {
-  PROJECT_STATUS_OPTIONS,
   createProject,
   generateProjectId,
   getProjectStats,
@@ -203,21 +225,54 @@ const projects = ref(loadProjects())
 const statusOf = (item) => resolveProjectStatus(item)
 const statsOf = (item) => getProjectStats(item)
 
-const filteredProjects = computed(() => {
-  const { keyword, hospitalName, departmentName, status, time } = applied.value
+// 状态页签：全部 / 未分配 / 进行中 / 已完成（带计数，替代重复的状态下拉）
+const statusTabs = [
+  { label: '全部', value: '' },
+  { label: '未分配', value: 'UNASSIGNED' },
+  { label: '进行中', value: 'ONGOING' },
+  { label: '已完成', value: 'DONE' }
+]
+const setStatus = (value) => {
+  search.status = value
+  applyFilter()
+}
+
+// 除状态外的筛选结果：状态页签的计数基于它，避免“点进某个状态后其他数字变 0”
+const baseFiltered = computed(() => {
+  const { keyword, hospitalName, departmentName, time } = applied.value
   const [begin, end] = time || []
   return projects.value.filter((item) => {
     const key = String(keyword || '').trim().toLowerCase()
     if (key && !`${item.name}${item.projectId}`.toLowerCase().includes(key)) return false
     if (hospitalName && item.hospitalName !== hospitalName) return false
     if (departmentName && item.departmentName !== departmentName) return false
-    if (status && resolveProjectStatus(item).value !== status) return false
     const day = String(item.createTime || '').slice(0, 10)
     if (begin && day < begin) return false
     if (end && day > end) return false
     return true
   })
 })
+
+const statusCounts = computed(() => {
+  const counts = { '': baseFiltered.value.length, UNASSIGNED: 0, ONGOING: 0, DONE: 0 }
+  baseFiltered.value.forEach((item) => {
+    counts[resolveProjectStatus(item).value] += 1
+  })
+  return counts
+})
+
+const filteredProjects = computed(() => {
+  const status = applied.value.status
+  if (!status) return baseFiltered.value
+  return baseFiltered.value.filter((item) => resolveProjectStatus(item).value === status)
+})
+
+const percentOf = (item) => {
+  const { done, total } = statsOf(item)
+  return total ? Math.round((done / total) * 100) : 0
+}
+// 卡片底部只留日期，完整时间放在 title 里，减少噪声
+const shortDate = (value) => String(value || '').slice(0, 10) || '-'
 
 // ===== 分页 =====
 const currentPage = ref(1)
@@ -279,10 +334,10 @@ const goDetail = (item) => {
 @use "@/style/common/list.scss";
 
 .project-page {
-  // 查询条件高度自适应：筛选项多，固定高度会把按钮挤到下一行
+  // 查询条件：一行放下，去掉厚重的表单卡片感
   .list-header.header-query {
     height: auto;
-    padding-bottom: 16px;
+    padding: 20px 24px 18px;
   }
 
   .titleSearch {
@@ -290,6 +345,7 @@ const goDetail = (item) => {
     flex-wrap: wrap;
     align-items: center;
     width: 100%;
+    margin-top: 14px;
     gap: 8px 0;
 
     .commonSearch {
@@ -302,200 +358,406 @@ const goDetail = (item) => {
     }
   }
 
-  // 表头固定，项目卡片区自己滚动
   .list-section {
     flex-wrap: nowrap;
     align-content: stretch;
   }
 
+  // 列表表头：靠一条细线收口，不做整块蓝色底
   .table-header {
-    align-items: center;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
     flex: none;
-    height: 64px;
+    height: auto;
+    padding: 18px 2px 0;
+    border-bottom: 1px solid var(--theme-border);
+    background: transparent;
 
-    .el-button {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+    // 覆盖公共样式给表头第二个 div 的「新增按钮」规则
+    .phRight {
+      width: auto !important;
+      height: auto !important;
+      background: transparent !important;
     }
   }
 }
 
-.projectGrid {
-  display: grid;
-  overflow-y: auto;
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  padding: 16px 0;
-  align-content: start;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
-}
-
-.projectCard {
+.phLeft {
   display: flex;
-  flex-direction: column;
-  padding: 16px 18px 14px;
-  border: 1px solid var(--theme-border);
-  border-radius: 12px;
-  background: var(--theme-card);
-  box-shadow: 0 1px 3px rgba(31, 58, 105, 0.05);
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
-
-  &:hover {
-    box-shadow: 0 8px 22px rgba(31, 58, 105, 0.1);
-    transform: translateY(-2px);
-  }
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 12px;
 }
 
-.pcHead {
+.phTitle {
+  margin: 0;
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 24px;
+  letter-spacing: 0.2px;
+  color: var(--theme-text);
+}
+
+.phCount {
+  font-size: 12.5px;
+  color: var(--theme-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.phRight {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 22px;
+  padding-bottom: 12px;
 }
 
-.pcDot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--theme-primary);
-}
+// 状态页签：带计数的文字标签，替代与卡片重复的下拉
+.statusTabs {
+  display: flex;
+  align-items: center;
+  gap: 18px;
 
-.pcName {
-  overflow: hidden;
-  flex: 1;
-  margin: 0;
-  text-overflow: ellipsis;
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--theme-text);
-  white-space: nowrap;
-}
+  .statusTab {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    padding: 0 0 6px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--theme-text-3);
+    gap: 5px;
 
-.pcStatus {
-  flex: none;
-  padding: 1px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  line-height: 18px;
-
-  &.is-UNASSIGNED {
-    background: var(--theme-fill);
-    color: var(--theme-text-2);
-  }
-
-  &.is-ONGOING {
-    background: rgba(54, 112, 248, 0.12);
-    color: var(--theme-primary);
-  }
-
-  &.is-DONE {
-    background: rgba(4, 162, 115, 0.12);
-    color: #04a273;
-  }
-}
-
-.pcStats {
-  display: grid;
-  margin: 12px 0 4px;
-  padding: 10px 8px;
-  border-radius: 10px;
-  background: var(--theme-fill);
-  grid-template-columns: repeat(2, 1fr);
-
-  .statBox {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-
-    & + .statBox {
-      border-left: 1px solid var(--theme-border);
-    }
-
-    strong {
-      font-weight: 700;
-      font-size: 20px;
-      line-height: 24px;
-      color: var(--theme-text);
+    em {
+      font-style: normal;
+      font-size: 11px;
+      color: var(--theme-text-3);
       font-variant-numeric: tabular-nums;
     }
 
-    span {
-      font-size: 12px;
-      color: var(--theme-text-3);
+    &:hover {
+      color: var(--theme-text);
+    }
+
+    &.is-active {
+      font-weight: 600;
+      color: var(--theme-text);
+
+      em {
+        color: var(--theme-primary);
+      }
+
+      &::after {
+        position: absolute;
+        right: 0;
+        bottom: -1px;
+        left: 0;
+        height: 2px;
+        background: var(--theme-primary);
+        content: '';
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--theme-primary);
+      outline-offset: 3px;
     }
   }
 }
 
-.pcMeta {
+.createBtn {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+// ===== 项目卡片：病历档案袋 =====
+.projectGrid {
+  // 用 flex 控制每行三张：px 会被转成 rem 随根字号缩放，百分比更稳
   display: flex;
-  flex-direction: column;
+  overflow-y: auto;
   flex: 1;
-  margin-top: 8px;
-  gap: 5px;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  width: 100%;
+  min-height: 0;
+  padding: 18px 0 24px;
+  gap: 20px;
+}
 
-  p {
-    display: flex;
-    margin: 0;
-    font-size: 12.5px;
-    line-height: 18px;
-    gap: 8px;
-  }
+.dossier {
+  position: relative;
+  display: flex;
+  flex: 0 0 32%;
+  overflow: hidden;
+  min-width: 320px;
+  min-height: 200px;
+  border: 1px solid var(--theme-border);
+  border-radius: 4px;
+  background: var(--theme-card);
+  transition: border-color 0.18s ease;
 
-  span {
-    flex: none;
-    width: 56px;
-    color: var(--theme-text-3);
-  }
+  &:hover {
+    border-color: var(--theme-primary);
 
-  b {
-    overflow: hidden;
-    font-weight: 500;
-    color: var(--theme-text-2);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    .dossierSpine {
+      width: 5px;
+    }
+
+    .openLink {
+      color: var(--theme-primary);
+    }
   }
 }
 
-.pcFoot {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--theme-border);
+// 左侧档案脊：状态色只出现在这一条 3px 上
+.dossierSpine {
+  flex: none;
+  width: 3px;
+  background: var(--theme-text-3);
+  transition: width 0.18s ease;
+}
 
-  .el-button {
-    min-width: 76px;
+.is-ongoing .dossierSpine {
+  background: var(--theme-primary);
+}
+
+.is-done .dossierSpine {
+  background: #04a273;
+}
+
+.is-unassigned .dossierSpine {
+  opacity: 0.5;
+}
+
+.dossierBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  padding: 14px 18px 12px 20px;
+}
+
+.dossierTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.dossierNo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  letter-spacing: 0.6px;
+  color: var(--theme-text-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+// 印章式状态：描边 + 字距，不用彩色药丸
+.dossierSeal {
+  flex: none;
+  padding: 0 8px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 11px;
+  line-height: 17px;
+  letter-spacing: 1.5px;
+  color: var(--theme-text-3);
+}
+
+.is-ongoing .dossierSeal {
+  color: var(--theme-primary);
+}
+
+.is-done .dossierSeal {
+  color: #04a273;
+}
+
+.is-unassigned .dossierSeal {
+  border-style: dashed;
+}
+
+.dossierName {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 10px 0 0;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: 0.2px;
+  color: var(--theme-text);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dossierPlace {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  color: var(--theme-text-2);
+  white-space: nowrap;
+  gap: 10px;
+}
+
+.placeRule {
+  flex: none;
+  width: 1px;
+  height: 10px;
+  background: var(--theme-border);
+}
+
+// 进度量尺：一条 3px 细轨 + 一份分数
+.dossierRuler {
+  margin-top: 16px;
+}
+
+.rulerHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.rulerFigures {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  gap: 6px;
+
+  strong {
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 24px;
+    color: var(--theme-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    font-size: 11.5px;
+    color: var(--theme-text-3);
+  }
+}
+
+.rulerTrack {
+  height: 3px;
+  margin-top: 10px;
+  background: var(--theme-fill);
+}
+
+.rulerFill {
+  display: block;
+  height: 100%;
+  background: var(--theme-primary);
+}
+
+.is-done .rulerFill {
+  background: #04a273;
+}
+
+.dossierRuler.isEmpty {
+  margin-top: 18px;
+
+  p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--theme-text-3);
+  }
+}
+
+.dossierFoot {
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--theme-border);
+  gap: 12px;
+}
+
+.footEnd {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 16px;
+}
+
+.footEnd {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 16px;
+}
+
+.footBy,
+.footDate {
+  font-size: 11.5px;
+  color: var(--theme-text-3);
+}
+
+.footBy {
+  overflow: hidden;
+  margin-right: auto;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footDate {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.openLink {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--theme-text);
+  text-underline-offset: 3px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--theme-primary);
+    outline-offset: 3px;
   }
 }
 
 .projectEmpty {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 20px;
-  border: 1px dashed var(--theme-border);
-  border-radius: 12px;
-  color: var(--theme-text-3);
-  grid-column: 1 / -1;
+  align-items: flex-start;
+  flex: 1 1 100%;
+  padding: 56px 2px;
+  border-top: 1px dashed var(--theme-border);
+  gap: 8px;
 
-  .iconfont {
-    font-size: 32px;
-    color: var(--theme-text-3);
-  }
-
-  p {
-    margin: 10px 0 4px;
-    font-size: 14px;
+  .emptyTitle {
+    margin: 0;
+    font-weight: 600;
+    font-size: 15px;
     color: var(--theme-text-2);
   }
 
   span {
     font-size: 12.5px;
+    color: var(--theme-text-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dossier,
+  .dossierSpine {
+    transition: none;
   }
 }
 </style>
