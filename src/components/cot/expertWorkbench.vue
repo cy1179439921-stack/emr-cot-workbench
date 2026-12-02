@@ -68,12 +68,6 @@
           <h2 class="wbGreetingTitle">{{ greeting }}，{{ displayName }}</h2>
           <p class="wbGreetingTip">{{ greetingTip }}</p>
         </div>
-        <div class="annotateChip" :class="'is-' + annotateTime.status" :title="annotateTime.weekText">
-          <i class="iconfont icon-shijian" />
-          <span class="acLabel">今日可标注</span>
-          <b class="acTime">{{ annotateTime.todayText }}</b>
-          <span class="acTag">{{ ANNOTATE_STATUS_TEXT[annotateTime.status] }}</span>
-        </div>
       </div>
 
       <div class="wbLayout">
@@ -281,23 +275,21 @@ export default { name: 'ExpertWorkbench' }
 </script>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { getExpertProgress, getExpertHistoryTasks } from '@/api/api_cot'
 import { SETTLE_STATUSALL } from '@/utils/cotEnums'
 import EmptyState from '@/components/common/emptyState.vue'
 import SettlementDetailModal from '@/components/cot/settlementDetailModal.vue'
-import { loadPendingRecords } from '@/api/api_cot.js'
 import { captureShareCode } from '@/utils/shareCode'
 import { useUserStore } from '@/store/user'
 import { DEMO_USER } from '@/mock/demoUser'
 import textImg from '@/assets/textImg.png'
-import { WORKBENCH_PROGRESS, WORKBENCH_HISTORY, WORKBENCH_IN_PROGRESS } from '@/mock/demoModules'
+import { WORKBENCH_PROGRESS, WORKBENCH_HISTORY } from '@/mock/demoModules'
 import { WORKBENCH_MESSAGES } from '@/mock/messageDemo'
 import { onboardingState, ONBOARDING_STATUS, ONBOARDING_STATUS_TEXT } from '@/utils/onboarding'
 import { getGreeting, getGreetingTip } from '@/utils/greeting'
-import { getAnnotateTimeState, ANNOTATE_STATUS_TEXT, ensureAnnotateTime } from '@/utils/annotateTime'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -308,11 +300,6 @@ const onboardingStatus = computed(() => onboardingState.status)
 // 问候语按当前时段切换（首页横幅上方 / 未入驻引导页顶部共用）
 const greeting = computed(() => getGreeting())
 const greetingTip = computed(() => getGreetingTip())
-
-// 今日可标注时段：每 30 秒刷新一次，跨过时段边界时状态自动切换
-const nowTick = ref(Date.now())
-const annotateTime = computed(() => getAnnotateTimeState(null, new Date(nowTick.value)))
-let annotateClock = null
 
 const displayName = computed(() => {
   const name = userStore.username || ''
@@ -565,24 +552,9 @@ async function fetchHistory() {
   }
 }
 
-function goRecord(row, annotate) {
-  const query = { recordId: row.id, demo: '1', backTo: '/expertWorkbench' }
-  if (!annotate) query.readonly = '1'
-  router.push({ name: 'viewProofreadMedical', query })
-}
-
-async function goAnnotation() {
-  // 不在可标注时段内时，先友好提醒再拦住，避免白跑一趟
-  if (!ensureAnnotateTime()) return
-  const target = WORKBENCH_IN_PROGRESS
-  if (target) {
-    goRecord(target, true)
-    return
-  }
-  const data = await loadPendingRecords()
-  if (data.code === 10000 && data.data?.recordId && data.data?.userAllocateId) {
-    router.push({ name: 'cotAnnotation1' })
-  }
+function goAnnotation() {
+  // 首页「去标注」直接进标注工作台列表，由列表决定继续还是新领任务
+  router.push({ name: 'medicalRecordProofreading' })
 }
 
 function openDetailModal(row) {
@@ -606,13 +578,6 @@ onMounted(() => {
   if (!onboardApproved.value) return
   fetchProgress()
   fetchHistory()
-  annotateClock = setInterval(() => {
-    nowTick.value = Date.now()
-  }, 30000)
-})
-
-onUnmounted(() => {
-  if (annotateClock) clearInterval(annotateClock)
 })
 </script>
 
@@ -1181,66 +1146,6 @@ onUnmounted(() => {
   margin: 6px 0 0;
   font-size: 13px;
   color: var(--theme-text-3);
-}
-
-/* 今日可标注：收成一行胶囊，贴在问候语右侧 */
-.annotateChip {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  height: 34px;
-  margin-top: 2px;
-  padding: 0 12px;
-  border: 1px solid var(--theme-border);
-  border-radius: 999px;
-  background: var(--theme-card);
-  font-size: 12.5px;
-  color: var(--theme-text-3);
-  gap: 7px;
-
-  .iconfont {
-    font-size: 14px;
-    color: var(--theme-primary);
-  }
-}
-
-.acLabel {
-  color: var(--theme-text-3);
-}
-
-.acTime {
-  font-weight: 700;
-  font-size: 13px;
-  color: var(--theme-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.acTag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--theme-fill);
-  font-size: 11.5px;
-  color: var(--theme-text-2);
-}
-
-.annotateChip.is-open {
-  border-color: var(--theme-success);
-
-  .iconfont,
-  .acTag {
-    color: var(--theme-success);
-  }
-
-  .acTag {
-    background: var(--theme-success-soft);
-  }
-}
-
-.annotateChip.is-before .acTag,
-.annotateChip.is-after .acTag,
-.annotateChip.is-closed .acTag {
-  background: rgba(224, 138, 30, 0.12);
-  color: var(--theme-warning);
 }
 
 .wbLayout {

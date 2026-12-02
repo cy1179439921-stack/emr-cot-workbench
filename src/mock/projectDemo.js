@@ -4,6 +4,8 @@
 import { getDemoAllRecords } from '@/mock/proofreadDemo'
 
 const STORAGE_KEY = 'cot-project-list'
+// 演示项目的编辑覆盖层：演示数据是常量，编辑结果单独存一份，刷新后仍生效
+const EDIT_KEY = 'cot-project-edits'
 
 // 项目状态：未分配（还没导入病历）/ 进行中 / 已完成
 export const PROJECT_STATUS = {
@@ -92,8 +94,22 @@ const writeStored = (list) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
 }
 
-// 全部项目：本地新建的排在前面
-export const loadProjects = () => [...readStored(), ...DEMO_PROJECTS]
+const readEdits = () => {
+  try {
+    const map = JSON.parse(localStorage.getItem(EDIT_KEY) || '{}')
+    return map && typeof map === 'object' ? map : {}
+  } catch (e) {
+    return {}
+  }
+}
+
+// 全部项目：本地新建的排在前面；演示项目套用编辑覆盖层
+export const loadProjects = () => {
+  const edits = readEdits()
+  return [...readStored(), ...DEMO_PROJECTS].map(item =>
+    edits[item.projectId] ? { ...item, ...edits[item.projectId] } : item
+  )
+}
 
 export const getProject = (projectId) => loadProjects().find(item => item.projectId === projectId) || null
 
@@ -122,6 +138,27 @@ export const createProject = ({ name, hospitalName, departmentName, creator, ann
   }
   writeStored([project, ...readStored()])
   return project
+}
+
+// 编辑项目：只允许改名称/医院/科室/标注次数，项目编号与创建信息不变
+export const updateProject = (projectId, patch = {}) => {
+  const next = {
+    name: String(patch.name || '').trim(),
+    hospitalName: patch.hospitalName || '',
+    departmentName: patch.departmentName || '',
+    annotateTimes: Number(patch.annotateTimes)
+  }
+  const stored = readStored()
+  const index = stored.findIndex(item => item.projectId === projectId)
+  if (index > -1) {
+    stored[index] = { ...stored[index], ...next }
+    writeStored(stored)
+    return stored[index]
+  }
+  const edits = readEdits()
+  edits[projectId] = { ...(edits[projectId] || {}), ...next }
+  localStorage.setItem(EDIT_KEY, JSON.stringify(edits))
+  return getProject(projectId)
 }
 
 // 项目下的病历：演示项目按 offset/count 切分，新建项目暂无病历

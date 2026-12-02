@@ -20,6 +20,9 @@
               <el-option v-for="item in allDepartments" :key="item" :label="item" :value="item" />
             </el-select>
           </el-form-item>
+          <el-form-item label="项目状态" class="form-query-select">
+            <commonMultipleSelect v-model="search.statusList" :options="PROJECT_STATUS_OPTIONS" placeholder="请选择一项" />
+          </el-form-item>
           <el-form-item label="创建时间" class="form-query-select">
             <el-date-picker
               v-model="search.time"
@@ -47,18 +50,6 @@
           <span class="phCount">{{ filteredProjects.length }} 个</span>
         </div>
         <div class="phRight">
-          <div class="statusTabs">
-            <button
-              v-for="tab in statusTabs"
-              :key="tab.value || 'all'"
-              type="button"
-              class="statusTab"
-              :class="{ 'is-active': applied.status === tab.value }"
-              @click="setStatus(tab.value)">
-              {{ tab.label }}
-              <em>{{ statusCounts[tab.value] || 0 }}</em>
-            </button>
-          </div>
           <el-button type="primary" class="createBtn" @click="openCreate">创建项目</el-button>
         </div>
       </header>
@@ -105,8 +96,9 @@
             <div class="dossierFoot">
               <span class="footBy">{{ item.creator || '-' }} 创建</span>
               <span class="footEnd">
-                <span class="footDate">{{ shortDate(item.createTime) }}</span>
-                <el-button class="openBtn" @click="goDetail(item)">查看项目</el-button>
+                <span class="footDate">{{ item.createTime || '-' }}</span>
+                <el-button class="editBtn" link type="primary" @click="openEdit(item)">编辑</el-button>
+                <el-button class="openBtn" type="primary" @click="goDetail(item)">查看项目</el-button>
               </span>
             </div>
           </div>
@@ -136,16 +128,13 @@
 
     <!-- 创建项目 -->
     <el-dialog
-      title="创建项目"
+      :title="dialogMode === 'edit' ? '编辑项目' : '创建项目'"
       v-model="dialogVisible"
       :width="pxToRem(560)"
       class="projectDialog"
       :close-on-click-modal="false"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="96px" class="projectForm">
-        <el-form-item label="项目ID">
-          <el-input v-model="form.projectId" disabled placeholder="系统自动生成" />
-        </el-form-item>
         <el-form-item label="项目名" prop="name">
           <el-input v-model.trim="form.name" maxlength="40" show-word-limit placeholder="请输入项目名" />
         </el-form-item>
@@ -169,7 +158,7 @@
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="dialogVisible = false">取 消</el-button>
-          <el-button type="primary" @click="confirmCreate">确 定</el-button>
+          <el-button type="primary" @click="confirmSubmit">确 定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -186,8 +175,11 @@ import {
   generateProjectId,
   getProjectStats,
   loadProjects,
-  resolveProjectStatus
+  resolveProjectStatus,
+  updateProject,
+  PROJECT_STATUS_OPTIONS
 } from '@/mock/projectDemo'
+import commonMultipleSelect from '@/components/common/commonMultipleSelect.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -215,16 +207,17 @@ const search = reactive({
   keyword: '',
   hospitalName: '',
   departmentName: '',
-  status: '',
+  // 状态多选：空数组=全部
+  statusList: [],
   time: []
 })
-const applied = ref({ ...search, time: [] })
+const applied = ref({ ...search, statusList: [], time: [] })
 const applyFilter = () => {
-  applied.value = { ...search, time: [...(search.time || [])] }
+  applied.value = { ...search, statusList: [...(search.statusList || [])], time: [...(search.time || [])] }
   currentPage.value = 1
 }
 const resetSearch = () => {
-  Object.assign(search, { keyword: '', hospitalName: '', departmentName: '', status: '', time: [] })
+  Object.assign(search, { keyword: '', hospitalName: '', departmentName: '', statusList: [], time: [] })
   applyFilter()
 }
 
@@ -233,27 +226,15 @@ const projects = ref(loadProjects())
 const statusOf = (item) => resolveProjectStatus(item)
 const statsOf = (item) => getProjectStats(item)
 
-// 状态页签：全部 / 未分配 / 进行中 / 已完成（带计数，替代重复的状态下拉）
-const statusTabs = [
-  { label: '全部', value: '' },
-  { label: '未分配', value: 'UNASSIGNED' },
-  { label: '进行中', value: 'ONGOING' },
-  { label: '已完成', value: 'DONE' }
-]
-const setStatus = (value) => {
-  search.status = value
-  applyFilter()
-}
-
-// 除状态外的筛选结果：状态页签的计数基于它，避免“点进某个状态后其他数字变 0”
-const baseFiltered = computed(() => {
-  const { keyword, hospitalName, departmentName, time } = applied.value
+const filteredProjects = computed(() => {
+  const { keyword, hospitalName, departmentName, statusList, time } = applied.value
   const [begin, end] = time || []
   return projects.value.filter((item) => {
     const key = String(keyword || '').trim().toLowerCase()
     if (key && !`${item.name}${item.projectId}`.toLowerCase().includes(key)) return false
     if (hospitalName && item.hospitalName !== hospitalName) return false
     if (departmentName && item.departmentName !== departmentName) return false
+    if (statusList.length && !statusList.includes(resolveProjectStatus(item).value)) return false
     const day = String(item.createTime || '').slice(0, 10)
     if (begin && day < begin) return false
     if (end && day > end) return false
@@ -261,26 +242,10 @@ const baseFiltered = computed(() => {
   })
 })
 
-const statusCounts = computed(() => {
-  const counts = { '': baseFiltered.value.length, UNASSIGNED: 0, ONGOING: 0, DONE: 0 }
-  baseFiltered.value.forEach((item) => {
-    counts[resolveProjectStatus(item).value] += 1
-  })
-  return counts
-})
-
-const filteredProjects = computed(() => {
-  const status = applied.value.status
-  if (!status) return baseFiltered.value
-  return baseFiltered.value.filter((item) => resolveProjectStatus(item).value === status)
-})
-
 const percentOf = (item) => {
   const { done, total } = statsOf(item)
   return total ? Math.round((done / total) * 100) : 0
 }
-// 卡片底部只留日期，完整时间放在 title 里，减少噪声
-const shortDate = (value) => String(value || '').slice(0, 10) || '-'
 
 // ===== 分页 =====
 const currentPage = ref(1)
@@ -290,8 +255,11 @@ const pagedProjects = computed(() => {
   return filteredProjects.value.slice(start, start + limit.value)
 })
 
-// ===== 创建项目 =====
+// ===== 创建 / 编辑项目 =====
 const dialogVisible = ref(false)
+// create：新建（项目编号自动生成、不展示）；edit：编辑已有项目
+const dialogMode = ref('create')
+const editingId = ref('')
 const formRef = ref(null)
 const form = reactive({
   projectId: '',
@@ -324,6 +292,9 @@ const handleHospitalChange = () => {
   form.departmentName = ''
 }
 const openCreate = () => {
+  dialogMode.value = 'create'
+  editingId.value = ''
+  // 编号仍自动生成，只是不再占用弹窗；创建成功后在卡片上展示
   form.projectId = generateProjectId()
   form.name = ''
   form.hospitalName = ''
@@ -332,14 +303,38 @@ const openCreate = () => {
   dialogVisible.value = true
   formRef.value?.clearValidate?.()
 }
-const confirmCreate = () => {
+
+// 编辑：表单内容与新建一致（项目编号不展示、不允许改）
+const openEdit = (item) => {
+  dialogMode.value = 'edit'
+  editingId.value = item.projectId
+  form.projectId = item.projectId
+  form.name = item.name || ''
+  form.hospitalName = item.hospitalName || ''
+  form.departmentName = item.departmentName || ''
+  form.annotateTimes = item.annotateTimes ?? 4
+  dialogVisible.value = true
+  formRef.value?.clearValidate?.()
+}
+
+const confirmSubmit = () => {
   formRef.value.validate().then((valid) => {
     if (!valid) return
-    const project = createProject({
+    const payload = {
       name: form.name,
       hospitalName: form.hospitalName,
       departmentName: form.departmentName,
-      annotateTimes: form.annotateTimes,
+      annotateTimes: form.annotateTimes
+    }
+    if (dialogMode.value === 'edit') {
+      updateProject(editingId.value, payload)
+      projects.value = loadProjects()
+      dialogVisible.value = false
+      ElMessage.success('项目信息已更新')
+      return
+    }
+    const project = createProject({
+      ...payload,
       creator: userStore.username || '当前用户'
     })
     projects.value = loadProjects()
@@ -435,61 +430,6 @@ const goDetail = (item) => {
   align-items: center;
   gap: 22px;
   padding-bottom: 12px;
-}
-
-// 状态页签：带计数的文字标签，替代与卡片重复的下拉
-.statusTabs {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-
-  .statusTab {
-    position: relative;
-    display: inline-flex;
-    align-items: baseline;
-    padding: 0 0 6px;
-    border: 0;
-    background: none;
-    cursor: pointer;
-    font-size: 13px;
-    color: var(--theme-text-3);
-    gap: 5px;
-
-    em {
-      font-style: normal;
-      font-size: 11px;
-      color: var(--theme-text-3);
-      font-variant-numeric: tabular-nums;
-    }
-
-    &:hover {
-      color: var(--theme-text);
-    }
-
-    &.is-active {
-      font-weight: 600;
-      color: var(--theme-text);
-
-      em {
-        color: var(--theme-primary);
-      }
-
-      &::after {
-        position: absolute;
-        right: 0;
-        bottom: -1px;
-        left: 0;
-        height: 2px;
-        background: var(--theme-primary);
-        content: '';
-      }
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--theme-primary);
-      outline-offset: 3px;
-    }
-  }
 }
 
 .createBtn {
@@ -719,14 +659,7 @@ const goDetail = (item) => {
   display: flex;
   align-items: center;
   flex: none;
-  gap: 16px;
-}
-
-.footEnd {
-  display: flex;
-  align-items: center;
-  flex: none;
-  gap: 16px;
+  gap: 8px;
 }
 
 .footBy,
@@ -745,24 +678,22 @@ const goDetail = (item) => {
 .footDate {
   flex: none;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .openBtn {
   flex: none;
   height: 26px;
   padding: 0 12px;
-  border: 1px solid var(--theme-border);
   border-radius: 3px;
-  background: var(--theme-fill);
   font-size: 12px;
-  color: var(--theme-text-2);
+}
 
-  &:hover,
-  &:focus {
-    border-color: var(--theme-primary);
-    background: var(--theme-primary-soft);
-    color: var(--theme-primary);
-  }
+.editBtn {
+  flex: none;
+  height: 26px;
+  padding: 0 4px;
+  font-size: 12px;
 }
 
 .timesField {

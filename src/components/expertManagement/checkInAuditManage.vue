@@ -113,17 +113,21 @@
             <el-table-column label="审核时间" :min-width="echartsToPx(150)">
               <template #default="scope">{{ isDraftRow(scope.row) ? '' : (scope.row.reviewedAt || '-') }}</template>
             </el-table-column>
-            <el-table-column label="操作" fixed="right" :min-width="echartsToPx(300)">
+            <el-table-column label="操作" fixed="right" :min-width="echartsToPx(320)">
               <template #default="scope">
-                <el-button type="primary" link @click="openResetPwd(scope.row)">重置密码</el-button>
-                <el-button type="primary" link @click="openEditAccount(scope.row)">编辑账户</el-button>
-                <el-button type="primary" link @click="viewRow(scope.row)">查看申请单</el-button>
-                <el-button
-                  type="primary"
-                  v-if="scope.row.applyStatus==='PENDING'&&(!needCheckPermission || hadPermissionList.includes('审核申请'))"
-                  link
-                  @click="handlePass(scope.row)">通过申请</el-button>
-                <el-button type="danger" v-if="scope.row.applyStatus==='PENDING'&&(!needCheckPermission || hadPermissionList.includes('审核申请'))" link @click="openRejectDialog(scope.row)">驳回申请</el-button>
+                <!-- 五个操作按钮放不下时折行，避免「驳回申请」被挤出屏幕 -->
+                <div class="auditOpCell">
+                  <el-button type="primary" link @click="openResetPwd(scope.row)">重置密码</el-button>
+                  <el-button type="primary" link @click="openEditAccount(scope.row)">编辑账户</el-button>
+                  <!-- 未提交审核还没有申请单可看，不展示入口 -->
+                  <el-button v-if="!isDraftRow(scope.row)" type="primary" link @click="viewRow(scope.row)">查看申请单</el-button>
+                  <el-button
+                    type="primary"
+                    v-if="scope.row.applyStatus==='PENDING'&&(!needCheckPermission || hadPermissionList.includes('审核申请'))"
+                    link
+                    @click="handlePass(scope.row)">通过申请</el-button>
+                  <el-button type="danger" v-if="scope.row.applyStatus==='PENDING'&&(!needCheckPermission || hadPermissionList.includes('审核申请'))" link @click="openRejectDialog(scope.row)">驳回申请</el-button>
+                </div>
               </template>
             </el-table-column>
           </commonTable>
@@ -759,6 +763,18 @@ onMounted(() => {
       font-size: 17px;
       color: #f59f0c;
     }
+  }
+}
+
+/* 操作列：按钮折行展示 */
+.auditOpCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+
+  .el-button {
+    margin-left: 0;
   }
 }
 
