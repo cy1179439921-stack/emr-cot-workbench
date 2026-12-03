@@ -79,7 +79,7 @@ export const LABOR_SIGN_RECORD = {
 export const SETTLEMENT_LIST = [
   {
     id: 'ST-1001',
-    settlementNo: 'JS202611069284',
+    settlementNo: '202611069284',
     allocateId: '10293847561029380001',
     totalCount: 20,
     completedCount: 20,
@@ -100,7 +100,7 @@ export const SETTLEMENT_LIST = [
   },
   {
     id: 'ST-1002',
-    settlementNo: 'JS202610293715',
+    settlementNo: '202610293715',
     allocateId: '10293847561029380002',
     totalCount: 15,
     completedCount: 15,
@@ -121,7 +121,7 @@ export const SETTLEMENT_LIST = [
   },
   {
     id: 'ST-1003',
-    settlementNo: 'JS202610184620',
+    settlementNo: '202610184620',
     allocateId: '10293847561029380003',
     totalCount: 12,
     completedCount: 12,
@@ -142,7 +142,7 @@ export const SETTLEMENT_LIST = [
   },
   {
     id: 'ST-1004',
-    settlementNo: 'JS202609281573',
+    settlementNo: '202609281573',
     allocateId: '10293847561029380004',
     totalCount: 30,
     completedCount: 30,
@@ -164,7 +164,7 @@ export const SETTLEMENT_LIST = [
   },
   {
     id: 'ST-1005',
-    settlementNo: 'JS202609168406',
+    settlementNo: '202609168406',
     allocateId: '10293847561029380005',
     totalCount: 8,
     completedCount: 8,
@@ -186,7 +186,7 @@ export const SETTLEMENT_LIST = [
   },
   {
     id: 'ST-1006',
-    settlementNo: 'JS202609057129',
+    settlementNo: '202609057129',
     allocateId: '10293847561029380006',
     totalCount: 10,
     completedCount: 6,
@@ -208,7 +208,7 @@ export const SETTLEMENT_LIST = [
   },
   {
     id: 'ST-1007',
-    settlementNo: 'JS202610275396',
+    settlementNo: '202610275396',
     allocateId: '10293847561029380007',
     totalCount: 12,
     completedCount: 12,

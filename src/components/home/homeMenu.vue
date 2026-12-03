@@ -30,6 +30,19 @@
         <el-switch :model-value="modeStore.mode === 'warm'" size="small" @change="toggleEyeMode" />
       </label>
 
+      <!-- 字号切换：仅专家端，当前只有入口与选中态，暂不实际缩放字号 -->
+      <div v-if="platformRole !== 'admin'" class="tbFonts">
+        <span class="tbFontLabel">字号</span>
+        <button
+          v-for="item in fontSizeOptions"
+          :key="item.value"
+          type="button"
+          class="tbFontBtn"
+          :class="{ 'is-active': fontSize === item.value }"
+          @click="fontSize = item.value"
+        >{{ item.label }}</button>
+      </div>
+
       <el-popover placement="bottom-end" :width="pxToRem(320)" popper-class="noticePanel" trigger="click">
         <div class="noticeHead">
           <span>消息通知</span>
@@ -472,6 +485,15 @@ const userMenuVisible = ref(false)
 const userRoleLabel = computed(() => (currentPlatformRole() === 'admin' ? '管理后台' : '专家端'))
 // 顶栏只保留明亮 / 深色两个常用风格，暖色交给「护眼」开关
 const themeSwitchers = THEME_OPTIONS.filter((item) => item.value !== 'warm')
+
+// 字号切换：默认「中」，选择结果本地记住；后续要真正生效时按这个值设置根字号即可
+const fontSizeOptions = [
+  { label: '小', value: 'small' },
+  { label: '中', value: 'medium' },
+  { label: '大', value: 'large' }
+]
+const fontSize = ref(localStorage.getItem('cot-font-size') || 'medium')
+watch(fontSize, (value) => localStorage.setItem('cot-font-size', value))
 const toggleEyeMode = (checked) => {
   modeStore.setMode(checked ? 'warm' : 'light')
 }
@@ -1422,6 +1444,47 @@ const submitForm = async(formEl) => {
   border-radius: 999px;
   background: var(--theme-fill);
   gap: 2px;
+}
+
+.tbFonts {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--theme-fill);
+  gap: 2px;
+
+  .tbFontLabel {
+    margin: 0 6px 0 8px;
+    font-size: 12px;
+    color: var(--theme-text-3);
+  }
+}
+
+.tbFontBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--theme-text-2);
+
+  &:hover {
+    color: var(--theme-text);
+  }
+
+  &.is-active {
+    background: var(--theme-card);
+    box-shadow: 0 1px 4px rgba(31, 58, 105, 0.12);
+    font-weight: 600;
+    color: var(--theme-primary);
+  }
 }
 
 .tbThemeBtn {

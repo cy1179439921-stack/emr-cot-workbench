@@ -79,7 +79,7 @@
         </header>
         <div class="tableMain">
           <commonTable class="singleTable btnsLastCell" :data="tableData">
-            <el-table-column prop="contractNo" label="合同编号" :min-width="echartsToPx(180)">
+            <el-table-column prop="contractNo" label="合同编号" :min-width="echartsToPx(300)">
               <template #default="scope">
                 <span>{{ scope.row.contractNo || '-' }}</span>
               </template>
