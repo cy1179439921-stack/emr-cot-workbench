@@ -93,8 +93,8 @@ export const getFestival = (date = new Date()) => {
   return (lunar && lunar[ymd(date)]) || null
 }
 
-// 问候语下方的提示：节日优先，平日按时段
+// 问候语下方的提示：6:00-22:00 且当天是节日才用节日关怀，其余按时段提示
 export const getCareTip = (date = new Date()) => {
-  const festival = getFestival(date)
+  const festival = isGreetingVisible(date) ? getFestival(date) : null
   return festival ? festival.tip : getGreetingTip(date)
 }

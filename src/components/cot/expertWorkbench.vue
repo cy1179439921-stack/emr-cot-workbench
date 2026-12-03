@@ -63,7 +63,7 @@
     <template v-else>
       <!-- 问候语：整行通栏，左右两栏从同一水平线开始，保证上下对齐 -->
       <!-- 问候语 + 可标注时段：同一行，不额外占用高度 -->
-      <div class="wbGreetingRow" v-if="greetingVisible">
+      <div class="wbGreetingRow">
         <div class="wbGreeting">
           <h2 class="wbGreetingTitle">{{ greeting }}，{{ displayName }}</h2>
           <p class="wbGreetingTip">
@@ -322,8 +322,9 @@ const onboardingStatus = computed(() => onboardingState.status)
 const nowTick = ref(Date.now())
 const nowDate = computed(() => new Date(nowTick.value))
 const greeting = computed(() => getGreeting(nowDate.value))
-const greetingVisible = computed(() => isGreetingVisible(nowDate.value))
-const festival = computed(() => getFestival(nowDate.value))
+// 6:00-22:00 才展示节日关怀；夜间保持原来的问候与日历，不做节日相关展示
+const festivalWindow = computed(() => isGreetingVisible(nowDate.value))
+const festival = computed(() => (festivalWindow.value ? getFestival(nowDate.value) : null))
 const careTip = computed(() => getCareTip(nowDate.value))
 const calendarDate = computed(() => formatCalendarDate(nowDate.value))
 const calendarWeek = computed(() => formatCalendarWeek(nowDate.value))
