@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>首页问候语 · 日历 · 节日关怀</title>
+<style>
+  :root {
+    --theme-primary: #3670f8;
+    --theme-primary-soft: #eff4ff;
+    --theme-primary-border: #cbdcff;
+    --theme-fill: #f6f8fc;
+    --theme-card: #fff;
+    --theme-border: #e7ecf5;
+    --theme-text: #1f2733;
+    --theme-text-2: #5a6678;
+    --theme-text-3: #94a1b4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 0 56px;
+    background: var(--theme-fill);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--theme-text);
+  }
+  .wrap { width: 1160px; margin: 0 auto; }
+  .docHead { margin-bottom: 28px; }
+  .docHead h1 { margin: 0; font-size: 24px; letter-spacing: .3px; }
+  .docHead p { margin: 8px 0 0; font-size: 13px; line-height: 22px; color: var(--theme-text-3); }
+  .stateBlock { margin-bottom: 22px; }
+  .stateLabel {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 10px; font-size: 12.5px; color: var(--theme-text-2);
+  }
+  .stateLabel b { font-weight: 600; color: var(--theme-text); }
+  .stateLabel i {
+    width: 3px; height: 12px; background: var(--theme-primary); border-radius: 2px; display: inline-block;
+  }
+  .screen {
+    padding: 20px 24px 24px;
+    border: 1px solid var(--theme-border);
+    border-radius: 8px;
+    background: var(--theme-card);
+  }
+  .mockBody { height: 54px; margin-top: 18px; border-radius: 6px; background: var(--theme-fill); }
+
+  /* ===== 问候语模块（与实现一致） ===== */
+  .greetRow {
+    display: flex; flex-wrap: wrap; justify-content: space-between;
+    align-items: flex-start; gap: 10px 16px;
+  }
+  .greet { min-width: 0; padding: 0; }
+  .greetTitle { margin: 0; font-weight: 700; font-size: 20px; color: var(--theme-text); }
+  .greetTip {
+    display: flex; align-items: center; gap: 6px;
+    margin: 6px 0 0; font-size: 13px; color: var(--theme-text-3);
+  }
+  .festTag {
+    flex: none; padding: 0 6px; border-radius: 2px;
+    background: rgba(224, 138, 30, .12); font-size: 11px; line-height: 17px; color: #d9820b;
+  }
+  .cal {
+    display: flex; flex-direction: column; flex: none;
+    width: 300px; padding: 9px 14px 8px;
+    border: 1px solid var(--theme-border); border-radius: 6px;
+    background: var(--theme-card); gap: 2px;
+  }
+  .calDate { font-size: 12.5px; line-height: 18px; color: var(--theme-text-2); font-variant-numeric: tabular-nums; }
+  .calBottom { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .calWeek { font-size: 11.5px; line-height: 17px; color: var(--theme-text-3); }
+  .calTime {
+    font-weight: 700; font-size: 18px; line-height: 22px; color: var(--theme-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .cal.isFestival { border-color: var(--theme-primary-border); background: var(--theme-primary-soft); }
+  .cal.isFestival .calTime { color: var(--theme-primary); }
+
+  /* 夜间不展示 */
+  .hiddenSlot {
+    display: flex; align-items: center; gap: 10px;
+    height: 51px; padding: 0 14px;
+    border: 1px dashed var(--theme-border); border-radius: 6px;
+    font-size: 12.5px; color: var(--theme-text-3);
+  }
+
+  /* 规则表 */
+  .spec { margin-top: 8px; }
+  .spec h2 { margin: 0 0 12px; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--theme-border); text-align: left; vertical-align: top; }
+  th { width: 150px; font-weight: 600; color: var(--theme-text-2); background: #fafcff; }
+  td { color: var(--theme-text-2); line-height: 20px; }
+  code { padding: 1px 5px; border-radius: 3px; background: var(--theme-fill); color: var(--theme-text); font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="docHead">
+      <h1>首页问候语 · 日历 · 节日关怀</h1>
+      <p>设计稿（1:1 还原实现）。展示窗口 06:00–22:00，分钟内实时刷新；节日当天提示语与日历卡同步换成强调色。</p>
+    </div>
+
+    <!-- 状态 1：平日 -->
+    <div class="stateBlock">
+      <div class="stateLabel"><i></i><b>状态一 · 平日</b>按时段问候，日历展示年月日 / 星期 / 时分</div>
+      <div class="screen">
+        <div class="greetRow">
+          <div class="greet">
+            <h2 class="greetTitle">下午好，张慧敏</h2>
+            <p class="greetTip">忙碌间隙，不妨起身稍作休息~</p>
+          </div>
+          <div class="cal">
+            <span class="calDate">2026年12月3日</span>
+            <span class="calBottom">
+              <span class="calWeek">星期四</span>
+              <strong class="calTime">15:26</strong>
+            </span>
+          </div>
+        </div>
+        <div class="mockBody"></div>
+      </div>
+    </div>
+
+    <!-- 状态 2：医疗节日 -->
+    <div class="stateBlock">
+      <div class="stateLabel"><i></i><b>状态二 · 行业节日（国际护士节 5月12日）</b>节日标签 + 关怀提示，日历卡换强调色</div>
+      <div class="screen">
+        <div class="greetRow">
+          <div class="greet">
+            <h2 class="greetTitle">早上好，张慧敏</h2>
+            <p class="greetTip">
+              <span class="festTag">国际护士节</span>今天是护士节，谢谢你把耐心和专业留给每一位患者。
+            </p>
+          </div>
+          <div class="cal isFestival">
+            <span class="calDate">2026年5月12日</span>
+            <span class="calBottom">
+              <span class="calWeek">星期二</span>
+              <strong class="calTime">09:12</strong>
+            </span>
+          </div>
+        </div>
+        <div class="mockBody"></div>
+      </div>
+    </div>
+
+    <!-- 状态 3：传统节日 -->
+    <div class="stateBlock">
+      <div class="stateLabel"><i></i><b>状态三 · 传统节日（中秋节）</b>农历节日按年查表，提示语随时间与节日变化</div>
+      <div class="screen">
+        <div class="greetRow">
+          <div class="greet">
+            <h2 class="greetTitle">晚上好，张慧敏</h2>
+            <p class="greetTip">
+              <span class="festTag">中秋节</span>中秋快乐，愿人月两团圆。
+            </p>
+          </div>
+          <div class="cal isFestival">
+            <span class="calDate">2026年9月25日</span>
+            <span class="calBottom">
+              <span class="calWeek">星期五</span>
+              <strong class="calTime">20:41</strong>
+            </span>
+          </div>
+        </div>
+        <div class="mockBody"></div>
+      </div>
+    </div>
+
+    <!-- 状态 4：夜间不展示 -->
+    <div class="stateBlock">
+      <div class="stateLabel"><i></i><b>状态四 · 22:00–06:00</b>整个问候模块不渲染，页面直接从待办卡片开始</div>
+      <div class="screen">
+        <div class="hiddenSlot">22:00–06:00 不打扰：问候语与日历整体隐藏（此处仅作占位说明，实际不占高度）</div>
+        <div class="mockBody"></div>
+      </div>
+    </div>
+
+    <!-- 规则 -->
+    <div class="spec">
+      <h2>规则说明</h2>
+      <table>
+        <tr>
+          <th>展示窗口</th>
+          <td>06:00 ≤ 当前时间 &lt; 22:00 才渲染；夜间整块隐藏，不占位、不显示占位文案。</td>
+        </tr>
+        <tr>
+          <th>日历内容</th>
+          <td>年月日（<code>2026年12月3日</code>）+ 星期（<code>星期四</code>）+ 时分（<code>15:26</code>，不展示秒）；每 20 秒刷新，分钟数与显隐自动切换。</td>
+        </tr>
+        <tr>
+          <th>时段问候</th>
+          <td>06–10 早上好 / 10–14 中午好 / 14–17 下午好 / 17–22 晚上好；提示语随时段变化。</td>
+        </tr>
+        <tr>
+          <th>节日优先</th>
+          <td>节日当天用节日关怀替换时段提示，并在提示前加节日标签；日历卡边框与时间数字换成强调色。</td>
+        </tr>
+        <tr>
+          <th>节日范围</th>
+          <td>公历：元旦、妇女节、劳动节、<b>国际护士节 5/12</b>、儿童节、<b>中国医师节 8/19</b>、教师节、国庆、平安夜、圣诞；<br />农历/节气：除夕、春节、元宵、清明、端午、中秋、重阳、冬至（按年表维护，已覆盖 2026–2027）。</td>
+        </tr>
+        <tr>
+          <th>扩展方式</th>
+          <td>新增节日只需在 <code>src/utils/greeting.js</code> 的公历或农历表中补一条，无需改页面。</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

@@ -25,12 +25,6 @@
             <commonMultiSelectWithSearch v-model="formData.documentIds" :options="documentIdsOptions" placeholder="请选择一项"></commonMultiSelectWithSearch>
             <!-- <commonMultipleSelect v-model="formData.documentIds" :options="documentIdsOptions" placeholder="请选择一项"/> -->
           </el-form-item>
-          <el-form-item label="状 态：">
-            <commonMultiSelectWithSearch v-model="formData.proofreadStatusList" :options="statusOption" placeholder="请选择一项"/>
-          </el-form-item>
-          <el-form-item label="校对人：">
-            <commonMultiSelectWithSearch v-model="formData.proofreaderIds" :options="creatorGroupOptions" placeholder="请选择一项"/>
-          </el-form-item>
           <el-form-item label="上传时间：">
             <el-date-picker
               clearable
@@ -43,15 +37,21 @@
               v-model="formData.time"
             />
           </el-form-item>
-          <el-form-item label="所属医院-科室" class="form-query-select">
-            <el-cascader
-              v-model="formData.department"
-              :options="departmentOptions"
-              :props="{multiple: true,label:'name',value:'id',children:'departmentList'}"
-              collapse-tags
-              collapse-tags-tooltip
+          <el-form-item label="所属医院" class="form-query-select">
+            <el-select
+              v-model="formData.hospitalId"
               clearable
-            />
+              filterable
+              placeholder="请选择医院"
+              @change="handleHospitalChange"
+            >
+              <el-option v-for="item in hospitalOptions" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="所属科室" class="form-query-select">
+            <el-select v-model="formData.departmentId" clearable filterable placeholder="请选择科室">
+              <el-option v-for="item in departmentFilterOptions" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
           </el-form-item>
         </el-form>
         <div class="searchContainer">
@@ -105,7 +105,7 @@
   </div>
 </template>
 <script setup>
-import { ref, onMounted, defineProps, defineExpose } from 'vue'
+import { ref, computed, onMounted, defineProps, defineExpose } from 'vue'
 // import commonMultipleSelect from '@/components/common/commonMultipleSelect.vue'
 import commonMultiSelectWithSearch from '@/components/common/commonMultiSelectWithSearch.vue'
 import { getTaskAllocateList, getAllIds, getGroupOptions, saveAllocationRules, getMedicalRecordList } from '@/api/api_proofread'
@@ -113,6 +113,7 @@ import { emitter } from '@/utils/bus'
 import lodash from 'lodash'
 import { getAngencyAndDepartmentTreeListByRole } from '@/api/api_home'
 import { getDemoAllRecords } from '@/mock/proofreadDemo'
+import { loadProjects, getProjectRecords } from '@/mock/projectDemo'
 import { ElMessage } from 'element-plus'
 const props = defineProps({
   creatorGroupOptions: {
@@ -366,13 +367,62 @@ const verificationFn = async() => {
   }
 }
 const targetUserIds = ref([])
-const departmentOptions = ref([])
-const getAngencyAndDepartmentTreeListFn = () => {
-  getAngencyAndDepartmentTreeListByRole().then(res => {
-    if (res.code === 10000) {
-      departmentOptions.value = res.data || []
-    }
+// 医院 / 科室：拆成两个下拉。接口返回的是「医院 → 科室」树，演示环境接口无数据时用病历兜底
+const areaTree = ref([])
+const hospitalOptions = computed(() => areaTree.value.map(item => ({ value: item.value, label: item.label })))
+const departmentFilterOptions = computed(() => {
+  const hospital = formData.value.hospitalId
+  if (hospital) {
+    return areaTree.value.find(item => String(item.value) === String(hospital))?.departments || []
+  }
+  // 没选医院时，科室下拉展示全部科室并去重
+  const map = new Map()
+  areaTree.value.forEach(item => item.departments.forEach(dept => map.set(String(dept.value), dept)))
+  return [...map.values()]
+})
+const handleHospitalChange = () => {
+  // 换医院后科室清空，避免出现「医院 A + 医院 B 的科室」这种组合
+  formData.value.departmentId = ''
+}
+const buildAreaTreeFromApi = (list) => (Array.isArray(list) ? list : []).map(item => ({
+  value: item.id ?? item.value ?? item.name,
+  label: item.name ?? item.label ?? String(item.id ?? ''),
+  departments: (item.departmentList || item.children || []).map(dept => ({
+    value: dept.id ?? dept.value ?? dept.name,
+    label: dept.name ?? dept.label ?? String(dept.id ?? '')
+  }))
+}))
+const buildAreaTreeFromDemo = () => {
+  const map = new Map()
+  const push = (hospital, department) => {
+    const name = hospital || '演示医院'
+    if (!map.has(name)) map.set(name, new Set())
+    if (department) map.get(name).add(department)
+  }
+  // 优先用项目下的病历，医院/科室就是项目里配置的那一套；取不到再退回演示病历
+  loadProjects().forEach(project => {
+    getProjectRecords(project.projectId).forEach(record => {
+      push(project.hospitalName || record.agencyName, project.departmentName || record.departmentName)
+    })
   })
+  if (!map.size) {
+    getDemoAllRecords().forEach(item => push(item.agencyName, item.departmentName))
+  }
+  return [...map.entries()].map(([hospital, departments]) => ({
+    value: hospital,
+    label: hospital,
+    departments: [...departments].map(name => ({ value: name, label: name }))
+  }))
+}
+const getAngencyAndDepartmentTreeListFn = () => {
+  getAngencyAndDepartmentTreeListByRole()
+    .then(res => {
+      const tree = res && res.code === 10000 ? buildAreaTreeFromApi(res.data) : []
+      areaTree.value = tree.length ? tree : buildAreaTreeFromDemo()
+    })
+    .catch(() => {
+      areaTree.value = buildAreaTreeFromDemo()
+    })
 }
 onMounted(() => {
   getAllIdsFn()

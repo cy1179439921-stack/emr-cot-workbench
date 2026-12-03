@@ -63,10 +63,22 @@
     <template v-else>
       <!-- 问候语：整行通栏，左右两栏从同一水平线开始，保证上下对齐 -->
       <!-- 问候语 + 可标注时段：同一行，不额外占用高度 -->
-      <div class="wbGreetingRow">
+      <div class="wbGreetingRow" v-if="greetingVisible">
         <div class="wbGreeting">
           <h2 class="wbGreetingTitle">{{ greeting }}，{{ displayName }}</h2>
-          <p class="wbGreetingTip">{{ greetingTip }}</p>
+          <p class="wbGreetingTip">
+            <span v-if="festival" class="wbFestTag">{{ festival.name }}</span>
+            {{ careTip }}
+          </p>
+        </div>
+
+        <!-- 日历：年月日 + 星期 + 时分，节日当天整块换成强调色 -->
+        <div class="wbCalendar" :class="{ 'is-festival': !!festival }">
+          <span class="calDate">{{ calendarDate }}</span>
+          <span class="calBottom">
+            <span class="calWeek">{{ calendarWeek }}</span>
+            <strong class="calTime">{{ calendarTime }}</strong>
+          </span>
         </div>
       </div>
 
@@ -275,7 +287,7 @@ export default { name: 'ExpertWorkbench' }
 </script>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { getExpertProgress, getExpertHistoryTasks } from '@/api/api_cot'
@@ -289,7 +301,15 @@ import textImg from '@/assets/textImg.png'
 import { WORKBENCH_PROGRESS, WORKBENCH_HISTORY } from '@/mock/demoModules'
 import { WORKBENCH_MESSAGES } from '@/mock/messageDemo'
 import { onboardingState, ONBOARDING_STATUS, ONBOARDING_STATUS_TEXT } from '@/utils/onboarding'
-import { getGreeting, getGreetingTip } from '@/utils/greeting'
+import {
+  getGreeting,
+  getCareTip,
+  getFestival,
+  isGreetingVisible,
+  formatCalendarDate,
+  formatCalendarWeek,
+  formatCalendarTime
+} from '@/utils/greeting'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -298,8 +318,17 @@ const userStore = useUserStore()
 const onboardApproved = computed(() => onboardingState.status === ONBOARDING_STATUS.APPROVED)
 const onboardingStatus = computed(() => onboardingState.status)
 // 问候语按当前时段切换（首页横幅上方 / 未入驻引导页顶部共用）
-const greeting = computed(() => getGreeting())
-const greetingTip = computed(() => getGreetingTip())
+// 日历与问候：每 20 秒刷新一次，分钟数与 06:00-22:00 的显隐都能自动切换
+const nowTick = ref(Date.now())
+const nowDate = computed(() => new Date(nowTick.value))
+const greeting = computed(() => getGreeting(nowDate.value))
+const greetingVisible = computed(() => isGreetingVisible(nowDate.value))
+const festival = computed(() => getFestival(nowDate.value))
+const careTip = computed(() => getCareTip(nowDate.value))
+const calendarDate = computed(() => formatCalendarDate(nowDate.value))
+const calendarWeek = computed(() => formatCalendarWeek(nowDate.value))
+const calendarTime = computed(() => formatCalendarTime(nowDate.value))
+let clockTimer = null
 
 const displayName = computed(() => {
   const name = userStore.username || ''
@@ -575,9 +604,16 @@ function onAction(row) {
 }
 
 onMounted(() => {
+  clockTimer = setInterval(() => {
+    nowTick.value = Date.now()
+  }, 20000)
   if (!onboardApproved.value) return
   fetchProgress()
   fetchHistory()
+})
+
+onUnmounted(() => {
+  if (clockTimer) clearInterval(clockTimer)
 })
 </script>
 
@@ -1143,9 +1179,74 @@ onMounted(() => {
 }
 
 .wbGreetingTip {
+  display: flex;
+  align-items: center;
   margin: 6px 0 0;
   font-size: 13px;
   color: var(--theme-text-3);
+  gap: 6px;
+}
+
+/* 节日标签：跟在问候提示前面，像一枚小印章 */
+.wbFestTag {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: rgba(224, 138, 30, 0.12);
+  font-size: 11px;
+  line-height: 17px;
+  color: #d9820b;
+}
+
+/* 日历卡：年月日 + 星期 + 时分 */
+.wbCalendar {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 300px;
+  min-width: 172px;
+  padding: 9px 14px 8px;
+  border: 1px solid var(--theme-border);
+  border-radius: 6px;
+  background: var(--theme-card);
+  gap: 2px;
+
+  .calDate {
+    font-size: 12.5px;
+    line-height: 18px;
+    color: var(--theme-text-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calBottom {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .calWeek {
+    font-size: 11.5px;
+    line-height: 17px;
+    color: var(--theme-text-3);
+  }
+
+  .calTime {
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 22px;
+    color: var(--theme-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.is-festival {
+    border-color: var(--theme-primary-border);
+    background: var(--theme-primary-soft);
+
+    .calTime {
+      color: var(--theme-primary);
+    }
+  }
 }
 
 .wbLayout {
