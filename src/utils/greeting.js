@@ -1,5 +1,6 @@
 // 首页问候语：按时间给问候 + 日历（年月日/星期/时分）+ 节日关怀提示
-// 只在 06:00-22:00 展示，夜间不打扰
+// 时段划分：00-06 夜深了 / 06-10 早上好 / 10-14 中午好 / 14-17 下午好 / 17-24 晚上好
+// 节日关怀全天 24 小时生效
 
 export const GREETING_START_HOUR = 6
 export const GREETING_END_HOUR = 22
@@ -11,7 +12,7 @@ export const isGreetingVisible = (date = new Date()) => {
 
 export const getGreeting = (date = new Date()) => {
   const hour = date.getHours()
-  if (hour >= 22 || hour < 6) return '夜深了'
+  if (hour < 6) return '夜深了'
   if (hour < 10) return '早上好'
   if (hour < 14) return '中午好'
   if (hour < 17) return '下午好'
@@ -20,7 +21,7 @@ export const getGreeting = (date = new Date()) => {
 
 export const getGreetingTip = (date = new Date()) => {
   const hour = date.getHours()
-  if (hour >= 22 || hour < 6) return '忙碌一天，记得早点休息~'
+  if (hour < 6) return '忙碌一天，记得早点休息~'
   if (hour < 10) return '愿今天的工作从容顺畅~'
   if (hour < 14) return '记得好好吃饭，给身体充充电~'
   if (hour < 17) return '忙碌间隙，不妨起身稍作休息~'
@@ -93,8 +94,8 @@ export const getFestival = (date = new Date()) => {
   return (lunar && lunar[ymd(date)]) || null
 }
 
-// 问候语下方的提示：6:00-22:00 且当天是节日才用节日关怀，其余按时段提示
+// 问候语下方的提示：当天是节日就用节日关怀（全天 24 小时），否则按时段提示
 export const getCareTip = (date = new Date()) => {
-  const festival = isGreetingVisible(date) ? getFestival(date) : null
+  const festival = getFestival(date)
   return festival ? festival.tip : getGreetingTip(date)
 }

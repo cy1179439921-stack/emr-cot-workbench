@@ -5,6 +5,36 @@
         <h2 class="pageTitle">配置管理</h2>
         <p class="pageDesc">统一设置校对流程的自动保存节奏、每日工作量上限与详情页广告位，保存后立即生效。</p>
       </div>
+      <!-- 发版通知：开启后两端顶部循环滚动展示 -->
+      <section class="configCard releaseCard">
+        <header class="cardHead">
+          <div class="cardHeadMain">
+            <h3 class="cardTitle">发版通知</h3>
+            <p class="cardDesc">
+              开启后，专家端与管理后台顶部会循环滚动这条提示，提醒大家发版与停机时间，避免在窗口期操作。
+            </p>
+          </div>
+          <div class="adSwitch">
+            <span class="switchLabel">顶部展示</span>
+            <el-switch v-model="releaseNotice.enabled" @change="handleReleaseNoticeChange" />
+          </div>
+        </header>
+        <div class="releaseBody">
+          <el-input
+            v-model="releaseNotice.text"
+            class="releaseInput"
+            :maxlength="RELEASE_NOTICE_MAX"
+            show-word-limit
+            clearable
+            placeholder="例如：预计 2026年2月12日 20:00-22:00 暂停使用，请提前保存当前工作"
+            @input="handleReleaseTextInput"
+          />
+          <p class="releaseHint">
+            建议写明「日期 + 起止时间 + 影响范围」；开启后两端顶部循环展示，关闭立即隐藏。
+          </p>
+        </div>
+      </section>
+
       <section class="configCard">
         <header class="cardHead">
           <div class="cardHeadMain">
@@ -241,8 +271,9 @@ export default {
 }
 </script>
 <script setup>
-import { reactive, ref } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { releaseNotice, saveReleaseNotice, reloadReleaseNotice, RELEASE_NOTICE_MAX } from '@/utils/releaseNotice'
 import {
   PROOFREAD_STEPS,
   AUTO_SAVE_MIN,
@@ -265,6 +296,16 @@ import {
   getSystemConfig,
   saveSystemConfig
 } from '@/utils/systemConfig'
+
+// 发版通知可能是另一端（专家端）改的，进页面时读一次最新值
+onMounted(() => {
+  reloadReleaseNotice()
+})
+
+// 发版通知可能是另一端（专家端）改的，进页面时读一次最新值
+onMounted(() => {
+  reloadReleaseNotice()
+})
 
 const formData = reactive(getSystemConfig())
 
@@ -467,6 +508,20 @@ const buildAnnotateTimePayload = () => ({
 })
 
 // 逐项校验：时间范围必须为整数、在取值区间内且起始小于结束
+// 发版通知：即时生效，开启前必须已有文案
+const handleReleaseNoticeChange = () => {
+  if (releaseNotice.enabled && !String(releaseNotice.text || '').trim()) {
+    releaseNotice.enabled = false
+    ElMessage.warning('请先填写通知内容，再开启顶部展示')
+    return
+  }
+  saveReleaseNotice()
+  ElMessage.success(releaseNotice.enabled ? '发版通知已在两端顶部展示' : '发版通知已关闭')
+}
+const handleReleaseTextInput = () => {
+  saveReleaseNotice()
+}
+
 const validateForm = () => {
   for (let index = 0; index < PROOFREAD_STEPS.length; index++) {
     const stepItem = PROOFREAD_STEPS[index]
@@ -573,6 +628,23 @@ const handleReset = async () => {
       color: var(--theme-text-3);
     }
   }
+  .releaseCard {
+    .releaseBody {
+      margin-top: 14px;
+    }
+
+    .releaseInput :deep(.el-input__wrapper) {
+      padding-right: 64px;
+    }
+
+    .releaseHint {
+      margin: 8px 0 0;
+      line-height: 18px;
+      font-size: 12px;
+      color: var(--theme-text-3);
+    }
+  }
+
   .configCard {
     box-sizing: border-box;
     width: 100%;

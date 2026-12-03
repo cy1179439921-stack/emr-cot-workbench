@@ -305,7 +305,6 @@ import {
   getGreeting,
   getCareTip,
   getFestival,
-  isGreetingVisible,
   formatCalendarDate,
   formatCalendarWeek,
   formatCalendarTime
@@ -322,9 +321,8 @@ const onboardingStatus = computed(() => onboardingState.status)
 const nowTick = ref(Date.now())
 const nowDate = computed(() => new Date(nowTick.value))
 const greeting = computed(() => getGreeting(nowDate.value))
-// 6:00-22:00 才展示节日关怀；夜间保持原来的问候与日历，不做节日相关展示
-const festivalWindow = computed(() => isGreetingVisible(nowDate.value))
-const festival = computed(() => (festivalWindow.value ? getFestival(nowDate.value) : null))
+// 节日关怀全天 24 小时生效，夜间同样提醒
+const festival = computed(() => getFestival(nowDate.value))
 const careTip = computed(() => getCareTip(nowDate.value))
 const calendarDate = computed(() => formatCalendarDate(nowDate.value))
 const calendarWeek = computed(() => formatCalendarWeek(nowDate.value))

@@ -1,4 +1,7 @@
 <template>
+  <!-- 发版通知：配置管理开启后，全平台顶部循环展示 -->
+  <ReleaseNoticeBar />
+
   <!-- 全平台固定顶栏：品牌 + 当前页 / 右侧风格切换、护眼、通知、头像 -->
   <header class="topBar">
     <div class="tbLeft">
@@ -231,6 +234,8 @@ import darkLogoName from '@/assets/darkLogoName.png'
 import userDefaultImg from '@/assets/defaultHeadImg.png'
 import { useModeStore, THEME_OPTIONS } from '@/store/modeStore'
 import ProfileCenter from '@/components/home/profileCenter.vue'
+import ReleaseNoticeBar from '@/components/home/releaseNoticeBar.vue'
+import { releaseNoticeVisible } from '@/utils/releaseNotice'
 import { useMedicalStore } from '@/store/medicalStore'
 import { setFavicon } from '@/utils/setIco'
 import { onboardingState, ONBOARDING_STATUS, isOnboardingApproved } from '@/utils/onboarding'
@@ -479,7 +484,16 @@ const closeDrawer = () => {
     isCollapse.value = true
   }, 200)
 }
-onUnmounted(() => clearTimeout(drawerTimer))
+// 发版通知条展示时，页面整体下移 34px（顶栏、内容、侧栏抽屉同步）
+const noticeVisible = computed(() => releaseNoticeVisible())
+watch(noticeVisible, (visible) => {
+  document.body.classList.toggle('has-release-bar', visible)
+}, { immediate: true })
+
+onUnmounted(() => {
+  clearTimeout(drawerTimer)
+  document.body.classList.remove('has-release-bar')
+})
 // 个人区菜单：入驻审核通过后，专家可在「个人中心」上方回看入驻申请表
 const userMenuVisible = ref(false)
 const userRoleLabel = computed(() => (currentPlatformRole() === 'admin' ? '管理后台' : '专家端'))
@@ -1674,5 +1688,21 @@ const submitForm = async(formEl) => {
     font-size: 11px;
     color: var(--theme-text-3);
   }
+}
+</style>
+
+<style lang="scss">
+/* 发版通知条（34px）展示时，顶栏与页面内容整体下移，避免遮挡 */
+body.has-release-bar .topBar {
+  top: 38px;
+}
+
+body.has-release-bar .home {
+  padding-top: 94px;
+}
+
+body.has-release-bar .homeDrawer {
+  top: 94px !important;
+  height: calc(100% - 94px) !important;
 }
 </style>
