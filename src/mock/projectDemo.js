@@ -1,7 +1,7 @@
 // ===================== 病历池 · 项目（演示数据 + 本地持久化） =====================
 // 病历池按「项目」组织：一个项目对应一批病历文件，项目详情里可导入/查看病历。
 // 演示环境把新建项目存在 localStorage，刷新不丢；真实接口接入时替换 load/save 即可。
-import { getDemoAllRecords } from '@/mock/proofreadDemo'
+import { getDemoAllRecords, DEMO_TASKS } from '@/mock/proofreadDemo'
 import {
   buildProjectId,
   buildFileId,
@@ -261,6 +261,13 @@ export const withCotIds = (record) => {
 }
 
 export const withCotIdsList = (list) => (Array.isArray(list) ? list.map(withCotIds) : [])
+
+// 项目下的任务：任务与病历一一归属，按病历所属项目反查
+export const getProjectTasks = (projectId) => {
+  const project = getProject(projectId)
+  const ids = new Set(sliceProjectRecords(project).map(item => String(item.taskId || '')).filter(Boolean))
+  return DEMO_TASKS.filter(task => ids.has(String(task.id)))
+}
 
 // 项目状态：没病历=未分配；全部审核通过=已完成；其余=进行中
 export const resolveProjectStatus = (project) => {

@@ -128,24 +128,25 @@
           line-height: 15px;
           color: #6d7d9c;
 
-          &.is-1 {
+          // 1 待标注（默认灰）/ 2 标注中（蓝）/ 3 审核中（橙）/ 4 审核未通过（红）/ 5 审核通过（绿）
+          &.is-2 {
+            background: rgba(54, 112, 248, 0.12);
+            color: #3670f8;
+          }
+
+          &.is-3 {
             background: rgba(224, 138, 30, 0.12);
             color: #d9820b;
           }
 
           &.is-4 {
-            background: rgba(54, 112, 248, 0.12);
-            color: #3670f8;
-          }
-
-          &.is-2 {
-            background: rgba(4, 162, 115, 0.12);
-            color: #04a273;
-          }
-
-          &.is-3 {
             background: rgba(255, 78, 78, 0.12);
             color: #ff4e4e;
+          }
+
+          &.is-5 {
+            background: rgba(4, 162, 115, 0.12);
+            color: #04a273;
           }
         }
 

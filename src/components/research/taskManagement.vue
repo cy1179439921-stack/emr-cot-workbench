@@ -1,5 +1,5 @@
 <template>
-  <div class="taskManagement">
+  <div class="taskManagement" :class="{ 'is-embedded': embedded }">
     <header class="queryPanel">
       <el-form :inline="true" :model="searchInfo" @submit.prevent>
         <el-form-item label="任务ID">
@@ -76,6 +76,13 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { DEMO_TASKS, DEMO_USER_OPTIONS } from '@/mock/proofreadDemo'
+import { getProjectTasks } from '@/mock/projectDemo'
+
+// projectId：嵌入项目详情时只看本项目任务；embedded：去掉外层卡片留白
+const props = defineProps({
+  projectId: { type: String, default: '' },
+  embedded: { type: Boolean, default: false }
+})
 
 const router = useRouter()
 
@@ -107,7 +114,8 @@ const loadData = async () => {
   loading.value = true
   const currentStatus = searchInfo.taskStatus
   const [startDate, endDate] = searchInfo.operationTime || []
-  tableData.value = DEMO_TASKS
+  const source = props.projectId ? getProjectTasks(props.projectId) : DEMO_TASKS
+  tableData.value = source
     .filter(item => currentStatus === undefined || currentStatus === null || currentStatus === '' || item.taskStatus === Number(currentStatus))
     .filter(item => !searchInfo.taskId || item.id.toLowerCase().includes(String(searchInfo.taskId).toLowerCase()))
     .filter(item => !searchInfo.targetUserId || item.targetUserNames.includes(searchInfo.targetUserId))
@@ -148,6 +156,15 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .taskManagement { display: flex; flex-direction: column; height: 100%; }
+// 嵌在项目详情的 tab 里：不再套一层卡片底与圆角
+.taskManagement.is-embedded {
+  padding: 16px;
+
+  .queryPanel,
+  .tablePanel { padding: 0; background: transparent; border-radius: 0; }
+
+  .queryPanel { margin-bottom: 16px; }
+}
 .queryPanel, .tablePanel { padding: 20px; background: var(--theme-card); border-radius: 8px; }
 .queryPanel { margin-bottom: 16px; }
 .tablePanel { display: flex; flex: 1; flex-direction: column; min-height: 0; }

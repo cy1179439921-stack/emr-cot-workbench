@@ -11,13 +11,10 @@
       </el-button>
     </div>
 
-    <!-- 项目信息直接排在顶部，不再单独套一层项目卡 -->
+    <!-- 项目信息：项目名已在上方面包屑中，这里不再重复标题，只保留状态与关键信息 -->
     <div v-if="project" class="pdInfo">
-      <div class="pdInfoMain">
-        <h2 class="pdName">{{ project.name }}</h2>
-        <span class="pdStatus" :class="'is-' + statusInfo.value">{{ statusInfo.label }}</span>
-      </div>
       <div class="pdMeta">
+        <span class="pdStatus" :class="'is-' + statusInfo.value">{{ statusInfo.label }}</span>
         <span><em>项目编号</em>{{ project.projectId }}</span>
         <span><em>所属医院</em>{{ project.hospitalName || '-' }}</span>
         <span><em>所属科室</em>{{ project.departmentName || '-' }}</span>
@@ -29,21 +26,28 @@
 
     <div v-else class="pdMissing">项目不存在或已被删除，请返回项目列表。</div>
 
-    <!-- 项目详情即文件列表，可导入病历 -->
-    <MedicalRecordList
-      v-if="project"
-      :need-check-permission="needCheckPermission"
-      :had-permission-list="hadPermissionList"
-      :project-id="projectId"
-      demo
-    />
+    <!-- 文件管理 / 任务管理：任务列表只看本项目任务 -->
+    <el-tabs v-if="project" v-model="activeTab" class="pdTabs">
+      <el-tab-pane label="文件管理" name="file">
+        <MedicalRecordList
+          :need-check-permission="needCheckPermission"
+          :had-permission-list="hadPermissionList"
+          :project-id="projectId"
+          demo
+        />
+      </el-tab-pane>
+      <el-tab-pane label="任务管理" name="task">
+        <TaskManagement :project-id="projectId" embedded />
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MedicalRecordList from '@/components/research/medicalRecordList.vue'
+import TaskManagement from '@/components/research/taskManagement.vue'
 import { getPagePermission } from '@/hooks/permissionHooks'
 import { getProject, resolveProjectStatus } from '@/mock/projectDemo'
 
@@ -51,6 +55,7 @@ const route = useRoute()
 const router = useRouter()
 const { needCheckPermission, hadPermissionList } = getPagePermission('/proofreadingManagement')
 
+const activeTab = ref('file')
 const projectId = computed(() => String(route.query.projectId || ''))
 const project = computed(() => getProject(projectId.value))
 const statusInfo = computed(() => (project.value ? resolveProjectStatus(project.value) : { label: '-', value: 'UNASSIGNED' }))
@@ -91,18 +96,33 @@ const goBack = () => router.push({ name: 'medicalRecordPool' })
   background: var(--theme-card);
 }
 
-.pdInfoMain {
+/* 文件管理 / 任务管理 tab：撑满剩余高度，内容各自滚动 */
+.pdTabs {
   display: flex;
-  align-items: center;
-  gap: 10px;
-}
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 
-.pdName {
-  margin: 0;
-  font-weight: 600;
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--theme-text);
+  :deep(.el-tabs__header) {
+    flex: none;
+    margin: 0;
+    padding: 0 16px;
+    background: var(--theme-card);
+    border-bottom: 1px solid var(--theme-border);
+  }
+
+  :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
+
+  :deep(.el-tabs__content) {
+    flex: 1;
+    min-height: 0;
+  }
+
+  :deep(.el-tab-pane) {
+    height: 100%;
+  }
 }
 
 .pdStatus {
@@ -130,7 +150,7 @@ const goBack = () => router.push({ name: 'medicalRecordPool' })
 .pdMeta {
   display: flex;
   flex-wrap: wrap;
-  margin-top: 8px;
+  align-items: center;
   gap: 6px 24px;
 
   span {

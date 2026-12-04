@@ -74,17 +74,12 @@
                 <div class="annotateSubTitle">标注列表</div>
                 <el-table class="annotateSubTable" :data="getAnnotateRows(scope.row)" size="small">
                   <el-table-column prop="annotateId" label="标注编号" :min-width="echartsToPx(280)"></el-table-column>
-                  <el-table-column label="标注状态" :min-width="echartsToPx(100)">
+                  <el-table-column label="标注状态" :min-width="echartsToPx(120)">
                     <template #default="row">
                       <div class="statusCell">
-                        <span class="statusDot" :class="ANNOTATE_STATUS_CONFIG[row.row.annotateStatus].dotClass"></span>
-                        <span>{{ ANNOTATE_STATUS_CONFIG[row.row.annotateStatus].label }}</span>
+                        <span class="statusDot" :class="ANNOTATE_STATUS_DOT[row.row.annotateStatus]"></span>
+                        <span>{{ ANNOTATE_STATUS_LABEL[row.row.annotateStatus] || '-' }}</span>
                       </div>
-                    </template>
-                  </el-table-column>
-                  <el-table-column label="审核状态" :min-width="echartsToPx(110)">
-                    <template #default="row">
-                      <span :class="{ 'reviewEmpty': row.row.reviewStatus === 0 }">{{ getReviewLabel(row.row.reviewStatus) }}</span>
                     </template>
                   </el-table-column>
                   <el-table-column prop="annotator" label="标注人" :min-width="echartsToPx(110)"></el-table-column>
@@ -247,7 +242,7 @@ import { echartsToPx } from '@/utils/utils.js'
 import warningPng from '@/assets/warningPng.png'
 import { getProjectRecords, withCotIdsList } from '@/mock/projectDemo'
 import { emitter } from '@/utils/bus'
-import { getDemoRecords, getDemoAllRecords, DEMO_USER_OPTIONS, FILE_DISPLAY_STATUS_OPTIONS, REVIEW_STATUS_OPTIONS, toFileDisplayStatus, toReviewStatus } from '@/mock/proofreadDemo'
+import { getDemoRecords, getDemoAllRecords, DEMO_USER_OPTIONS, FILE_DISPLAY_STATUS_OPTIONS, toFileDisplayStatus, toReviewStatus, ANNOTATE_STATUS_LABEL, ANNOTATE_STATUS_DOT, toVersionAnnotateStatus } from '@/mock/proofreadDemo'
 import { loadCotExportRecords } from '@/mock/cotExportData'
 const medicalRecordListStore = useMedicalRecordListStore()
 const medicalStore = useMedicalStore()
@@ -305,7 +300,6 @@ const searchInfo = ref({})
 const total = ref(0)
 const ruleFormRef = ref()
 const statusOption = FILE_DISPLAY_STATUS_OPTIONS
-const reviewStatusOption = REVIEW_STATUS_OPTIONS
 const getStatusConfig = (status) => statusOption.find(item => item.value === toFileDisplayStatus(status))
 const getReviewStatusValue = (row) => row.reviewStatus ?? toReviewStatus(row.proofreadStatus)
 // 删除条件：文件状态为待校对且审核状态为"-" 或 文件状态为待复核且审核状态为"审核通过"
@@ -317,28 +311,21 @@ const canDeleteRecord = (row) => {
   return false
 }
 
-// 二级表：标注状态三态配置
-const ANNOTATE_STATUS_CONFIG = {
-  1: { label: '待标注', dotClass: 'statusDot1' },
-  2: { label: '标注中', dotClass: 'statusDot2' },
-  3: { label: '标注完成', dotClass: 'statusDot3' }
-}
 // 二级表数据：一份病历对应多条标注记录；没有标注记录时展示一条「待标注」占位
+// 状态已合并：不再区分「标注状态 / 审核状态」，统一按 5 态展示
 const getAnnotateRows = (row) => {
   const list = Array.isArray(row?.annotateVersions) ? row.annotateVersions : []
   if (!list.length) {
-    return [{ annotateId: '-', annotateStatus: 1, reviewStatus: 0, annotator: '-', startedAt: '-', finishedAt: '-' }]
+    return [{ annotateId: '-', annotateStatus: 1, annotator: '-', startedAt: '-', finishedAt: '-' }]
   }
   return list.map(item => ({
     annotateId: item.id || '-',
-    annotateStatus: item.status === 'PROGRESS' ? 2 : 3,
-    reviewStatus: Number(item.reviewStatus ?? 0),
+    annotateStatus: toVersionAnnotateStatus(item),
     annotator: item.annotator || '-',
     startedAt: item.startedAt || '-',
     finishedAt: item.finishedAt || '-'
   }))
 }
-const getReviewLabel = (value) => reviewStatusOption.find(item => item.value === Number(value))?.label || '-'
 // 点击文件编号展开/收起该文件的标注列表
 const recordTable = ref(null)
 const toggleAnnotate = (row) => {

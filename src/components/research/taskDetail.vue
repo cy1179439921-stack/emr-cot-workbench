@@ -55,11 +55,6 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="审核状态" :min-width="echartsToPx(110)">
-          <template #default="{ row }">
-            <span :class="{ 'is-empty': row.reviewStatus === 0 }">{{ REVIEW_LABEL[row.reviewStatus] || '-' }}</span>
-          </template>
-        </el-table-column>
         <el-table-column prop="annotator" label="标注人" :min-width="echartsToPx(110)"></el-table-column>
         <el-table-column prop="startedAt" label="开始标注时间" :min-width="echartsToPx(160)"></el-table-column>
         <el-table-column prop="finishedAt" label="最后标注时间" :min-width="echartsToPx(160)"></el-table-column>
@@ -79,7 +74,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight } from '@element-plus/icons-vue'
 import commonTable from '@/components/common/commonTable.vue'
 import { echartsToPx } from '@/utils/utils.js'
-import { getDemoRecords } from '@/mock/proofreadDemo'
+import { getDemoRecords, ANNOTATE_STATUS_LABEL, ANNOTATE_STATUS_TAG, toVersionAnnotateStatus } from '@/mock/proofreadDemo'
 import { withCotIdsList } from '@/mock/projectDemo'
 
 const route = useRoute()
@@ -89,11 +84,7 @@ const router = useRouter()
 const allocateId = computed(() => route.query.allocateId || '')
 const taskStatus = computed(() => route.query.taskStatus ?? '')
 
-// 标注状态：1 待标注 / 2 标注中 / 3 标注完成
-const ANNOTATE_STATUS_TAG = { 1: 'info', 2: 'primary', 3: 'success' }
-const ANNOTATE_STATUS_LABEL = { 1: '待标注', 2: '标注中', 3: '标注完成' }
-// 审核状态：0 - / 1 待审核 / 2 审核通过 / 3 审核未通过 / 4 审核中
-const REVIEW_LABEL = { 0: '-', 1: '待审核', 2: '审核通过', 3: '审核未通过', 4: '审核中' }
+// 标注状态：已合并为统一 5 态（待标注/标注中/审核中/审核未通过/审核通过）
 
 const records = computed(() => (allocateId.value ? withCotIdsList(getDemoRecords(allocateId.value)) : []))
 const recordTotal = computed(() => records.value.length)
@@ -111,7 +102,6 @@ const rows = computed(() => records.value.flatMap((record) => {
       recordId: record.id,
       annotateId: '-',
       annotateStatus: 1,
-      reviewStatus: 0,
       annotator: '-',
       startedAt: '-',
       finishedAt: '-'
@@ -121,8 +111,7 @@ const rows = computed(() => records.value.flatMap((record) => {
     key: item.id || `${record.id}-${item.version}`,
     recordId: record.id,
     annotateId: item.id || '-',
-    annotateStatus: item.status === 'PROGRESS' ? 2 : 3,
-    reviewStatus: Number(item.reviewStatus ?? 0),
+    annotateStatus: toVersionAnnotateStatus(item),
     annotator: item.annotator || '-',
     startedAt: item.startedAt || '-',
     finishedAt: item.finishedAt || '-'

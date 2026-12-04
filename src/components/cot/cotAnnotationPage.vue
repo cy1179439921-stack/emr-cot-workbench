@@ -126,8 +126,10 @@ import { getPagePermission } from '@/hooks/permissionHooks'
 import { ensureAnnotateTime } from '@/utils/annotateTime'
 import {
   DEMO_TASKS,
-  FILE_DISPLAY_STATUS_OPTIONS,
-  toFileDisplayStatus
+  ANNOTATE_STATUS_OPTIONS,
+  ANNOTATE_STATUS_TAG,
+  ANNOTATE_STATUS_LABEL,
+  toAnnotateStatus
 } from '@/mock/proofreadDemo'
 import { withCotIdsList } from '@/mock/projectDemo'
 import { buildAnnotateId, stableDigits } from '@/utils/cotId'
@@ -137,17 +139,11 @@ const { needCheckPermission, hadPermissionList } = getPagePermission('/medicalRe
 const searchInfo = ref({
   fileId: '', // 文件编号（对应 recordId）
   annotateId: '', // 标注编号
-  annotateStatus: '', // 标注状态：1-待标注 2-标注中 3-标注完成
+  annotateStatus: '', // 标注状态：1 待标注 / 2 标注中 / 3 审核中 / 4 审核未通过 / 5 审核通过
   annotateStartRange: [],
   annotateEndRange: []
 })
-// 标注状态三态（复用文件状态的口径）
-const ANNOTATE_STATUS_OPTIONS = FILE_DISPLAY_STATUS_OPTIONS
-const ANNOTATE_STATUS_TAG = { 1: 'info', 2: 'primary', 3: 'success' }
-const ANNOTATE_STATUS_LABEL = ANNOTATE_STATUS_OPTIONS.reduce((acc, item) => {
-  acc[item.value] = item.label
-  return acc
-}, {})
+// 标注状态统一 5 态，选项 / 标签色 / 文案都来自 mock/proofreadDemo
 
 // 当前页码
 const currentPage = ref(1)
@@ -210,7 +206,7 @@ const buildMockCotRecords = () => withCotIdsList(
   const versions = Array.isArray(record.annotateVersions) ? record.annotateVersions : []
   const first = versions[0]
   const last = versions[versions.length - 1]
-  const annotateStatus = toFileDisplayStatus(record.proofreadStatus)
+  const annotateStatus = toAnnotateStatus(record.proofreadStatus)
   // 待标注还没有标注记录，按「首次标注」预分配编号，避免列表行没有任何标识
   const pendingAnnotateId = record.fileId
     ? buildAnnotateId(record.fileId, stableDigits(`${record.fileId}:1`, 2))

@@ -59,7 +59,7 @@
             @click="activeVersion = item.version">
             <span class="versionLine">
               <span class="versionName">{{ item.annotator || '-' }}</span>
-              <span class="versionReview" :class="'is-' + versionReviewValue(item)">{{ versionReviewLabel(item) }}</span>
+              <span class="versionReview" :class="'is-' + versionStatusValue(item)">{{ versionStatusLabel(item) }}</span>
             </span>
             <span class="versionTime">{{ item.startedAt || '未开始' }}</span>
           </button>
@@ -366,7 +366,7 @@ import COTN3 from './COTN3.vue'
 import COTN4 from './COTN4.vue'
 import COTN5 from './COTN5.vue'
 import { useIdle } from '@/utils/useIdle'
-import { DEMO_COT_DATA, DEMO_TASKS, getDemoRecord } from '@/mock/proofreadDemo'
+import { DEMO_COT_DATA, DEMO_TASKS, getDemoRecord, ANNOTATE_STATUS_LABEL, toAnnotateStatus, toVersionAnnotateStatus } from '@/mock/proofreadDemo'
 import { getCotExportRecord } from '@/mock/cotExportData'
 import { loadCaseByRecordId, COT_NODE_KEYS } from '@/mock/cotCaseData'
 import DemoEmrPanel from './demoEmrPanel.vue'
@@ -513,16 +513,16 @@ const info = ref({})
 const annotateVersions = ref([])
 const annotateCount = ref(0)
 const activeVersion = ref('')
-// 版本审核状态：优先取版本自带状态；缺失时历史版本视为已通过，最新版本跟随整份病历
-const VERSION_REVIEW_TEXT = { 0: '-', 1: '待审核', 2: '审核通过', 3: '审核未通过', 4: '审核中' }
-const versionReviewValue = (item) => {
-  if (item?.reviewStatus !== undefined && item?.reviewStatus !== null) return Number(item.reviewStatus)
+// 版本标注状态（已合并「标注状态 + 审核状态」）：优先用版本自带信息；
+// 缺失时历史版本视为已通过，最新版本跟随整份病历
+const versionStatusValue = (item) => {
+  if (item?.reviewStatus !== undefined && item?.reviewStatus !== null) return toVersionAnnotateStatus(item)
   const list = annotateVersions.value
   const isLast = list[list.length - 1] === item
-  if (!isLast) return 2
-  return Number(info.value.reviewStatus ?? 0)
+  if (!isLast) return 5
+  return toAnnotateStatus(info.value.proofreadStatus)
 }
-const versionReviewLabel = (item) => VERSION_REVIEW_TEXT[versionReviewValue(item)] || '-'
+const versionStatusLabel = (item) => ANNOTATE_STATUS_LABEL[versionStatusValue(item)] || '-'
 // 同步标注版本：兼容后端只返回次数、不返回明细的情况
 const syncAnnotateVersions = (record) => {
   const list = Array.isArray(record?.annotateVersions) ? record.annotateVersions : []

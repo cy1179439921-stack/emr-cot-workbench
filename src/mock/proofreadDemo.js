@@ -82,6 +82,44 @@ export const PROOFREAD_TO_REVIEW_STATUS = {
 
 export const toReviewStatus = (proofreadStatus) => PROOFREAD_TO_REVIEW_STATUS[proofreadStatus] ?? 0
 
+// ===================== 统一「标注状态」 =====================
+// 原来的「文件状态（待标注/标注中/标注完成）」与「审核状态（待审核/审核中/通过/未通过）」
+// 合并为一套 5 态，列表、详情、标注记录条都用它
+export const ANNOTATE_STATUS_OPTIONS = [
+  { label: '待标注', value: 1, dotClass: 'statusDot1', tagType: 'info' },
+  { label: '标注中', value: 2, dotClass: 'statusDot2', tagType: 'primary' },
+  { label: '审核中', value: 3, dotClass: 'statusDot3', tagType: 'warning' },
+  { label: '审核未通过', value: 4, dotClass: 'statusDot5', tagType: 'danger' },
+  { label: '审核通过', value: 5, dotClass: 'statusDot4', tagType: 'success' }
+]
+export const ANNOTATE_STATUS_LABEL = ANNOTATE_STATUS_OPTIONS.reduce((acc, item) => {
+  acc[item.value] = item.label
+  return acc
+}, {})
+export const ANNOTATE_STATUS_TAG = ANNOTATE_STATUS_OPTIONS.reduce((acc, item) => {
+  acc[item.value] = item.tagType
+  return acc
+}, {})
+export const ANNOTATE_STATUS_DOT = ANNOTATE_STATUS_OPTIONS.reduce((acc, item) => {
+  acc[item.value] = item.dotClass
+  return acc
+}, {})
+
+// 病历级：由 proofreadStatus 归并（1 待校对→待标注；2 校对中/3 待复核→标注中；4 复核中/5 待审核→审核中；7 通过；8 未通过）
+const PROOFREAD_TO_ANNOTATE_STATUS = { 1: 1, 2: 2, 3: 2, 4: 3, 5: 3, 7: 5, 8: 4 }
+export const toAnnotateStatus = (proofreadStatus) => PROOFREAD_TO_ANNOTATE_STATUS[Number(proofreadStatus)] ?? 1
+
+// 标注版本级：未完成=标注中；已完成按该次审核结果（1 待审核/4 审核中 → 审核中）
+export const toVersionAnnotateStatus = (version) => {
+  if (!version) return 1
+  if (version.status === 'PROGRESS') return 2
+  const review = Number(version.reviewStatus ?? 0)
+  if (review === 2) return 5
+  if (review === 3) return 4
+  if (review === 1 || review === 4) return 3
+  return 2
+}
+
 // ===================== COT 病历状态常量 =====================
 // COT 标注模块使用的病历状态，与文件状态的映射关系：
 // 未完成(0)     → 待校对(1)、待复核(3)
