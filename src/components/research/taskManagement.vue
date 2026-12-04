@@ -2,8 +2,8 @@
   <div class="taskManagement" :class="{ 'is-embedded': embedded }">
     <header class="queryPanel">
       <el-form :inline="true" :model="searchInfo" @submit.prevent>
-        <el-form-item label="任务ID">
-          <el-input v-model="searchInfo.taskId" clearable placeholder="请填写任务ID" @keyup.enter="loadData" />
+        <el-form-item label="任务编号">
+          <el-input v-model="searchInfo.taskId" clearable placeholder="请填写任务编号" @keyup.enter="loadData" />
         </el-form-item>
         <el-form-item label="分配标注人">
           <el-select v-model="searchInfo.targetUserId" clearable filterable placeholder="请选择一项" style="width: 220px">
@@ -40,7 +40,7 @@
     <section class="tablePanel">
       <div class="tableTitle">任务列表</div>
       <el-table v-loading="loading" :data="tableData" row-key="_rowKey" height="100%">
-        <el-table-column prop="id" label="任务ID" min-width="150" />
+        <el-table-column prop="id" label="任务编号" min-width="150" />
         <el-table-column label="分配标注人" min-width="150">
           <template #default="scope">{{ (scope.row.targetUserNames || []).join('、') || '-' }}</template>
         </el-table-column>
@@ -140,7 +140,10 @@ const handleTaskStatusChange = (value) => {
 
 // 进入任务详情：展示该任务下的病历列表
 const goDetail = (row) => {
-  router.push({ name: 'taskDetail', query: { allocateId: row.id, taskStatus: row.taskStatus }})
+  const query = { allocateId: row.id, taskStatus: row.taskStatus }
+  // 从项目详情进来时带上 projectId，任务详情返回可以回到该项目
+  if (props.projectId) query.projectId = props.projectId
+  router.push({ name: 'taskDetail', query })
 }
 
 const handleSizeChange = () => {

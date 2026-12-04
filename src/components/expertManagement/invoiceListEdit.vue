@@ -360,7 +360,7 @@ const validateUnitPrice = (rule, value, callback) => {
 }
 // 薪酬核算配置：总病历数 key 修改为 totalCount
 const compensationCalculation = ref([
-  { label: '任务ID', props: 'allocateId', required: true, disabled: true, placeholder: '请填写任务 ID' },
+  { label: '任务编号', props: 'allocateId', required: true, disabled: true, placeholder: '请填写任务编号' },
   { label: '总病历数', props: 'totalCount', required: true, disabled: true, placeholder: '请填写总病历数' },
   { label: '标注病历数', props: 'annotationCount', required: true, disabled: false, placeholder: '请填写标注病历数' },
   { label: '标注单价', props: 'unitPrice', required: true, disabled: false, placeholder: '请填写标注单价' },
@@ -383,7 +383,7 @@ const paymentInfo = ref([
 
 // 格式与非空校验规则：将 annotationCount1 替换为 totalCount
 const formRules = ref({
-  allocateId: [{ required: true, message: '请填写任务 ID', trigger: 'blur' }],
+  allocateId: [{ required: true, message: '请填写任务编号', trigger: 'blur' }],
   totalCount: [
     { required: true, message: '请填写总病历数', trigger: 'blur' },
     { pattern: /^[0-9]+$/, message: '总病历数请填 0 或正整数', trigger: 'blur' }

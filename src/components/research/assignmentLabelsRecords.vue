@@ -45,7 +45,7 @@ const columns = ref([
     minWidth: 110
   },
   {
-    label: '任务ID',
+    label: '任务编号',
     prop: 'id',
     minWidth: 180
   },

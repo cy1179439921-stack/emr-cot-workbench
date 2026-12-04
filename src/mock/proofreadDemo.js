@@ -196,7 +196,7 @@ export const computeTaskStatus = (records) => {
   return 0 // 进行中
 }
 
-// 生成稳定的18位数字任务ID
+// 生成稳定的18位数字任务编号
 const generateTaskId = (status, index) => {
   const num = 100000000000000000 + (status * 5 + index) * 10293847561
   return String(num)

@@ -1336,7 +1336,7 @@ const goBack = async () => {
           if (backTaskStatus !== undefined && backTaskStatus !== '') query.taskStatus = backTaskStatus
           await router.replace({ name: 'taskDetail', query })
         } else {
-          await router.replace({ name: 'taskManagement' })
+          await router.replace({ name: 'medicalRecordPool' })
         }
       } else {
         // 返回 backTo 指定路径（病历池 / COT标注 等）

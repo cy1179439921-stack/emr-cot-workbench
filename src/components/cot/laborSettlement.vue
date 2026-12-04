@@ -35,7 +35,7 @@
           <el-select v-model="statusFilter" clearable placeholder="全部状态" class="filterSelect">
             <el-option v-for="item in SETTLE_STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
-          <el-input v-model="keyword" class="filterInput" placeholder="搜索结算单编号 / 任务ID" clearable />
+          <el-input v-model="keyword" class="filterInput" placeholder="搜索结算单编号 / 任务编号" clearable />
           <el-button type="primary" class="filterBtn" @click="onSearch">查询</el-button>
         </div>
 
@@ -45,7 +45,7 @@
               <span class="codeCell">{{ row.settlementNo || '-' }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="任务ID" min-width="190">
+          <el-table-column label="任务编号" min-width="190">
             <template #default="{ row }">
               <span class="mutedCell">{{ row.allocateId || '-' }}</span>
             </template>
@@ -180,7 +180,7 @@ const statusClass = (status) => STATUS_TAG_CLASS[status] || 'is-info'
 
 // 状态筛选（数字状态码，空字符串表示全部）
 const statusFilter = ref('')
-// 关键字搜索（结算单号 / 任务ID）
+// 关键字搜索（结算单号 / 任务编号）
 const keyword = ref('')
 // 当前页码
 const currentPage = ref(1)

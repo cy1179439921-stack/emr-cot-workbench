@@ -133,13 +133,11 @@ const toGetUserMenu = async () => {
             routerArr.value = routerArr.value.filter(i => i.path !== '/medicalRecordLibrary/patientHomePage')
           } else if (item.path === '/invoiceManagement' && !configUrlArr.value.some(allowItem => allowItem.includes('/invoiceManagement'))) {
             routerArr.value = routerArr.value.filter(i => i.path !== '/invoiceManagement')
-          } else if (item.path === '/proofreadingManagement') {
-            // 权限 URL 配置在父路径 /proofreadingManagement 上，而非子路径，
-            // 因此不能进入下方 else 分支按子路径精确匹配过滤子项
+          } else if (item.path === '/proofreadingManagement/medicalRecordPool') {
+            // 标注项目管理是一级菜单，权限 URL 仍按 /proofreadingManagement 配置
             if (!configUrlArr.value.some(allowItem => allowItem.includes('/proofreadingManagement'))) {
-              routerArr.value = routerArr.value.filter(i => i.path !== '/proofreadingManagement')
+              routerArr.value = routerArr.value.filter(i => i.path !== '/proofreadingManagement/medicalRecordPool')
             }
-            // 有权限时保留全部子项，不进入 else 过滤
           } else if (item.path === '/researchManagement' && !configUrlArr.value.some(allowItem => allowItem.includes('/researchManagement/'))) {
             console.log(1)
           } else {
@@ -157,16 +155,10 @@ const toGetUserMenu = async () => {
           }
         })
       }
-      // 标注管理的两个子模块是原型核心页面，即使后端权限菜单只返回父路径，
-      // 也保留完整的病历池/任务管理导航，避免菜单被权限裁剪成空项。
-      const proofreadingRoute = router.options.routes[1].children.find(item => item.name === 'proofreadingManagement')
-      const allowedProofreading = routerArr.value.find(item => item.name === 'proofreadingManagement')
-      if (proofreadingRoute) {
-        if (allowedProofreading) {
-          allowedProofreading.children = proofreadingRoute.children
-        } else {
-          routerArr.value.push(proofreadingRoute)
-        }
+      // 标注项目管理是原型核心页面，即使后端权限菜单未配置该项也保留入口
+      const projectRoute = router.options.routes[1].children.find(item => item.name === 'medicalRecordPool')
+      if (projectRoute && !routerArr.value.some(item => item.name === 'medicalRecordPool')) {
+        routerArr.value.push(projectRoute)
       }
       // 配置管理是原型核心页面，后端权限菜单未配置该项时也保留入口，避免菜单被裁剪后找不到配置页
       const configManageRoute = router.options.routes[1].children.find(item => item.name === 'configManagement')
@@ -241,7 +233,7 @@ const UNVERIFIED_ALLOWED_ROUTE = ['expertWorkbench', 'onboardingAudit']
 // 端别工具统一放 utils/platform.js，登录跳转（退出/失效）也要带端别
 const EXPERT_VISIBLE_MENU = ['expertWorkbench', 'medicalRecordProofreading', 'laborSign', 'laborSettlement']
 // 入驻申请不再出现在专家端菜单，仅通过顶栏头像「入驻申请表」新标签页进入
-const ADMIN_VISIBLE_MENU = ['dataBoard', 'proofreadingManagement', 'checkInAuditManage', 'contractManagement', 'invoiceManagement', 'manage']
+const ADMIN_VISIBLE_MENU = ['dataBoard', 'medicalRecordPool', 'checkInAuditManage', 'contractManagement', 'invoiceManagement', 'manage']
 // 专家端流程页在管理端登录下不可直达，统一回管理端首屏
 const expertOnlyRouteNames = [...EXPERT_VISIBLE_MENU, 'onboardingAudit']
 // 浏览器标签按端显示名称

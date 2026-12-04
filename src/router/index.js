@@ -97,21 +97,24 @@ const routes = [
         icon: 'icon-laowujiesuan',
         component: () => import('../components/cot/laborSettlement.vue')
       },
+      // 标注项目管理：一级菜单，进入后即项目池；项目详情为隐藏子页
       {
-        name: 'proofreadingManagement',
-        path: '/proofreadingManagement',
-        title: '标注管理',
+        name: 'medicalRecordPool',
+        path: '/proofreadingManagement/medicalRecordPool',
+        title: '标注项目管理',
         type: 0,
         icon: 'icon-biaozhuguanli-copy',
-        // 移除页面内二级标签导航，病历池/任务管理作为左侧菜单的子菜单项展示
-        // component: () => import('../components/research/proofreadingManagement.vue'),
-        redirect: '/proofreadingManagement/medicalRecordPool',
-        children: [
-          // 病历池先展示项目列表，项目详情才是文件列表
-          { name: 'medicalRecordPool', path: '/proofreadingManagement/medicalRecordPool', title: '标注项目池', meta: { activeName: 'proofreadingManagement' }, component: () => import('../components/research/projectList.vue') },
-          { name: 'projectDetail', path: '/proofreadingManagement/projectDetail', title: '项目详情', type: 1, hidden: true, meta: { activeName: 'proofreadingManagement' }, component: () => import('../components/research/projectDetail.vue') },
-          { name: 'taskManagement', path: '/proofreadingManagement/taskManagement', title: '任务管理', meta: { activeName: 'proofreadingManagement' }, component: () => import('../components/research/taskManagement.vue') }
-        ]
+        meta: { activeName: 'medicalRecordPool' },
+        component: () => import('../components/research/projectList.vue')
+      },
+      {
+        name: 'projectDetail',
+        path: '/proofreadingManagement/projectDetail',
+        title: '项目详情',
+        type: 1,
+        hidden: true,
+        meta: { activeName: 'medicalRecordPool' },
+        component: () => import('../components/research/projectDetail.vue')
       },
       // 旧 COT 校对子路由（已被 COT 标注 / 专家工作台等模块替换）
       // {
@@ -130,7 +133,7 @@ const routes = [
         title: '校对病历',
         type: 1,
         meta: {
-          activeName: 'proofreadingManagement'
+          activeName: 'medicalRecordPool'
         },
         component: () => import('../components/fileManage/jiaodui/proofreadMedicalJiaoDui.vue')
       },
@@ -140,7 +143,7 @@ const routes = [
         title: '任务详情',
         type: 1,
         meta: {
-          activeName: 'proofreadingManagement'
+          activeName: 'medicalRecordPool'
         },
         component: () => import('../components/research/taskDetail.vue')
       },
@@ -150,7 +153,7 @@ const routes = [
         title: '病历审核',
         type: 1,
         meta: {
-          activeName: 'proofreadingManagement'
+          activeName: 'medicalRecordPool'
         },
         component: () => import('../components/fileManage/jiaodui/proofreadMedicalJiaoDui.vue')
       },

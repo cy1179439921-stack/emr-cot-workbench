@@ -2,7 +2,7 @@
   <div class="task-detail-wrap">
     <div class="task-detail-header">
       <el-breadcrumb :separator-icon="ArrowRight" class="task-breadcrumb">
-        <el-breadcrumb-item :to="{ path: '/proofreadingManagement/taskManagement' }">任务管理</el-breadcrumb-item>
+        <el-breadcrumb-item :to="{ name: 'medicalRecordPool' }">标注项目管理</el-breadcrumb-item>
         <el-breadcrumb-item>任务详情</el-breadcrumb-item>
       </el-breadcrumb>
       <el-button class="back-btn" @click="goBack">
@@ -14,7 +14,7 @@
     <!-- 任务信息卡片 -->
     <div class="task-cards">
       <div class="task-card">
-        <div class="card-label">任务ID</div>
+        <div class="card-label">任务编号</div>
         <div class="card-value">{{ allocateId }}</div>
       </div>
       <div class="task-card">
@@ -80,7 +80,7 @@ import { withCotIdsList } from '@/mock/projectDemo'
 const route = useRoute()
 const router = useRouter()
 
-// 从路由 query 获取任务 ID，用于查询该任务下的病历
+// 从路由 query 获取任务编号，用于查询该任务下的病历
 const allocateId = computed(() => route.query.allocateId || '')
 const taskStatus = computed(() => route.query.taskStatus ?? '')
 
@@ -155,7 +155,12 @@ const taskStatusConfig = computed(() => {
 })
 
 const goBack = () => {
-  router.push({ name: 'taskManagement' })
+  // 从项目详情进来时回到该项目，否则回标注项目管理
+  if (route.query.projectId) {
+    router.push({ name: 'projectDetail', query: { projectId: route.query.projectId }})
+    return
+  }
+  router.push({ name: 'medicalRecordPool' })
 }
 </script>
 

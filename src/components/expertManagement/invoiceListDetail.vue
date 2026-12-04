@@ -109,7 +109,7 @@
             <div class="gridRow">
               <div class="gridCol">
                 <span class="requiredMark">*</span>
-                <span class="label">任务ID：</span>
+                <span class="label">任务编号：</span>
                 <span class="val">{{ baseInfo.allocateId || '-' }}</span>
               </div>
               <div class="gridCol">

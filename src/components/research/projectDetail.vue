@@ -2,7 +2,7 @@
   <div class="project-detail">
     <div class="pdHeader">
       <el-breadcrumb separator="/" class="pdCrumb">
-        <el-breadcrumb-item :to="{ name: 'medicalRecordPool' }">标注项目池</el-breadcrumb-item>
+        <el-breadcrumb-item :to="{ name: 'medicalRecordPool' }">标注项目管理</el-breadcrumb-item>
         <el-breadcrumb-item>{{ project?.name || '项目详情' }}</el-breadcrumb-item>
       </el-breadcrumb>
       <el-button class="backBtn" @click="goBack">

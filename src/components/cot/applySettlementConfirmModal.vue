@@ -32,7 +32,7 @@
       </div>
       <div class="form-row">
         <div class="form-item">
-          <label>任务ID：</label>
+          <label>任务编号：</label>
           <div class="form-value">{{ detail.allocateId || '-' }}</div>
         </div>
         <div class="form-item">

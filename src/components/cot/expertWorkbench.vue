@@ -112,7 +112,7 @@
             <section class="panel taskCard">
               <header class="taskHead">
                 <h2 class="warmSectionTitle">当前任务</h2>
-                <span class="taskId">任务ID：{{ progressTaskId || '-' }}</span>
+                <span class="taskId">任务编号：{{ progressTaskId || '-' }}</span>
               </header>
               <div class="taskBody">
                 <div class="taskProgress">
@@ -178,7 +178,7 @@
             />
             <template v-else-if="historyList.length > 0">
               <CommonTable class="singleTable historyTable" :data="filteredHistory">
-                <el-table-column prop="allocateId" label="任务 ID" min-width="190" />
+                <el-table-column prop="allocateId" label="任务编号" min-width="190" />
                 <el-table-column prop="totalCount" label="总病历数" min-width="90" />
                 <el-table-column prop="completedCount" label="完成病历总数" min-width="100" />
                 <el-table-column label="结算状态" min-width="110">

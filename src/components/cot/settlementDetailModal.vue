@@ -51,7 +51,7 @@
                   </span>
                 </div>
                 <div class="bill-row sub">
-                  <span class="bill-label">任务ID：</span>
+                  <span class="bill-label">任务编号：</span>
                   <span class="bill-value">{{ detail.allocateId || '-' }}</span>
                 </div>
               </div>
