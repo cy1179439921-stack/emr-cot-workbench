@@ -42,3 +42,6 @@ dist-prod/
 
 # Vite 临时文件
 *.timestamp-*.mjs
+
+# 表格生成脚本的中间产物
+design/.*.ref/
