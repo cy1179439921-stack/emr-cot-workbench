@@ -50,10 +50,10 @@
               <span class="stepName">{{ stepItem.name }}</span>
             </div>
             <div class="stepInterval">
-              <span class="stepIntervalLabel">最低保存</span>
+              <span class="fieldLabel">最低保存</span>
               <el-input-number
                 v-model="formData.autoSaveRanges[index].minInterval"
-                class="numInput"
+                class="intervalInput"
                 :min="MIN_INTERVAL_MIN"
                 :max="MIN_INTERVAL_MAX"
                 :precision="0"
@@ -63,6 +63,7 @@
               <span class="rangeUnit">s</span>
             </div>
             <div class="stepRange">
+              <span class="fieldLabel">自动保存范围</span>
               <el-input-number
                 v-model="formData.autoSaveRanges[index].min"
                 class="numInput"
@@ -758,18 +759,40 @@ const handleReset = async () => {
       align-items: center;
       flex: none;
       gap: 8px;
+    }
 
-      .stepIntervalLabel {
-        font-size: 12px;
-        color: var(--theme-text-3);
-        white-space: nowrap;
+    // 两个字段的小标题，风格一致
+    .fieldLabel {
+      font-size: 12px;
+      color: var(--theme-text-3);
+      white-space: nowrap;
+    }
+
+    // 最低保存只填 0-1000，比范围输入框窄一点
+    :deep(.intervalInput) {
+      width: 72px;
+
+      .el-input__wrapper {
+        padding: 0 8px;
+      }
+
+      .el-input__inner {
+        text-align: center;
+        font-size: 14px;
       }
     }
 
     .stepRange {
       display: flex;
       align-items: center;
+      gap: 8px;
+
+      .fieldLabel {
+        margin-right: 2px;
+      }
+
       .rangeSplit {
+        margin: 0;
         margin: 0 8px;
         font-size: 14px;
         color: #c0c6d1;
