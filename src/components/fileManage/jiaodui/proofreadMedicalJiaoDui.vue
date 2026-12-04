@@ -375,7 +375,7 @@ import DemoWatermark from './demoWatermark.vue'
 import { useUserStore } from '@/store/user'
 import { watermarkText as buildWatermarkText } from '@/mock/demoUser'
 import adBanner from '@/assets/ad-cot-banner.svg'
-import { getSystemConfig, pickVisibleAd } from '@/utils/systemConfig'
+import { getSystemConfig, pickVisibleAd, getMinInterval } from '@/utils/systemConfig'
 import { currentPlatformRole } from '@/utils/platform'
 
 // 悬浮广告位：展示与否、图片与跳转链接均来自「系统管理-配置管理-广告配置」
@@ -462,6 +462,23 @@ const lastSavedTime = ref(null) // 锚定时间
 const evidenceCount = ref('-') // 引用证据数量（EvidenceReference 通过 inject 直接更新）
 provide('updateEvidenceCount', (count) => { evidenceCount.value = count })
 const step = ref(0)
+
+// ===== 最低保存时间：防止标注过快，点「下一步 / 提交」时校验间隔 =====
+const lastActionAt = ref(Date.now())
+const markPaceAction = () => {
+  lastActionAt.value = Date.now()
+}
+const paceGuard = () => {
+  const wait = getMinInterval(step.value || 1)
+  if (!wait) return true
+  const elapsed = Math.floor((Date.now() - lastActionAt.value) / 1000)
+  const remain = wait - elapsed
+  if (remain > 0) {
+    ElMessage.warning(`标注太快了，请仔细检查下哦~，${remain}秒后可继续操作`)
+    return false
+  }
+  return true
+}
 const whitelist = {
   1: 2,
   2: 5,
@@ -713,6 +730,9 @@ const initChildeIds = (nodes) => {
 initChildeIds(medicalTypeList.value)
 
 const handleStep = async () => {
+  // 间隔不足最低保存时间时先拦住
+  if (!paceGuard()) return
+  markPaceAction()
   // 校验当前步骤 COT 模块
   if (isEdit.value && currentCOTComp.value) {
     const valid = currentCOTComp.value.getValidateResult ? currentCOTComp.value.getValidateResult() : true
@@ -1130,6 +1150,8 @@ const handleDemoSaveDraft = (nodeData) => {
 
 // 进入下一步：仍有后续步骤则切步骤（保持编辑态），否则切下一个 Loop 查看态 / 结束
 const handleDemoNext = async(nodeData) => {
+  if (!paceGuard()) return
+  markPaceAction()
   commitDemoNode(nodeData)
   markStepDone(step.value)
   medicalStore.clearDirty()
@@ -1357,6 +1379,8 @@ const saveCOTStep = async (submitStatus = false) => {
 
 // 保存
 const toSave = () => {
+  if (!paceGuard()) return
+  markPaceAction()
   ElMessageBox.confirm('提交后进入下一份病历，确认提交吗？', '确认提交',
     {
       dangerouslyUseHTMLString: true,
@@ -1380,6 +1404,7 @@ const toSave = () => {
 const saveForm = async () => {
   submitMedical({ recordId: recordId.value, userAllocateId: userAllocateId.value }).then(res => {
     if (res.code === 10000) {
+      markPaceAction()
       isEdit.value = false
       step.value = 0
       medicalStore.clearDirty()
@@ -1853,6 +1878,8 @@ const getStepCountdownSeconds = () => {
 
 // 重新开始当前 N 的倒计时（切换步骤 / 进入编辑时调用）
 const startStepCountdown = () => {
+  // 每个阶段开始重新计时，作为「最低保存时间」的起点
+  markPaceAction()
   stop()
   start(getStepCountdownSeconds())
 }

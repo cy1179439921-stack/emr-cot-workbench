@@ -39,7 +39,7 @@
         <header class="cardHead">
           <div class="cardHeadMain">
             <h3 class="cardTitle">自动保存时间</h3>
-            <p class="cardDesc">按 N 阶段分别设置自动保存的时间范围，共 5 个阶段，单位为秒（s）。</p>
+            <p class="cardDesc">按 N 阶段分别设置「最低保存时间」与自动保存的时间范围，共 5 个阶段，单位为秒（s）。最低保存时间需小于自动保存起始时间。</p>
           </div>
           <span class="cardTag">单位：s</span>
         </header>
@@ -48,6 +48,19 @@
             <div class="stepInfo">
               <span class="stepBadge">{{ stepItem.label }}</span>
               <span class="stepName">{{ stepItem.name }}</span>
+            </div>
+            <div class="stepInterval">
+              <span class="stepIntervalLabel">最低保存</span>
+              <el-input-number
+                v-model="formData.autoSaveRanges[index].minInterval"
+                class="numInput"
+                :min="MIN_INTERVAL_MIN"
+                :max="MIN_INTERVAL_MAX"
+                :precision="0"
+                :controls="false"
+                placeholder="最低"
+              />
+              <span class="rangeUnit">s</span>
             </div>
             <div class="stepRange">
               <el-input-number
@@ -281,6 +294,8 @@ import {
   DAILY_LIMIT_MIN,
   DAILY_LIMIT_MAX,
   DEFAULT_AUTO_SAVE_RANGES,
+  MIN_INTERVAL_MIN,
+  MIN_INTERVAL_MAX,
   DEFAULT_DAILY_LIMIT,
   DEFAULT_AD_ENABLED,
   AD_IMAGE_MAX_MB,
@@ -296,11 +311,6 @@ import {
   getSystemConfig,
   saveSystemConfig
 } from '@/utils/systemConfig'
-
-// 发版通知可能是另一端（专家端）改的，进页面时读一次最新值
-onMounted(() => {
-  reloadReleaseNotice()
-})
 
 // 发版通知可能是另一端（专家端）改的，进页面时读一次最新值
 onMounted(() => {
@@ -540,6 +550,15 @@ const validateForm = () => {
       ElMessage.error(`${stepItem.label} 的起始时间需小于结束时间`)
       return false
     }
+    const minInterval = Number(range.minInterval)
+    if (!Number.isInteger(minInterval) || minInterval < MIN_INTERVAL_MIN || minInterval > MIN_INTERVAL_MAX) {
+      ElMessage.error(`${stepItem.label} 的最低保存时间需为 ${MIN_INTERVAL_MIN}-${MIN_INTERVAL_MAX} 的正整数`)
+      return false
+    }
+    if (minInterval >= min) {
+      ElMessage.error(`${stepItem.label} 的最低保存时间需小于自动保存起始时间（${min}s）`)
+      return false
+    }
   }
   const limit = formData.dailyProofreadLimit
   if (limit === null || limit === undefined) {
@@ -558,7 +577,7 @@ const validateForm = () => {
 const persistConfig = () => {
   try {
     saveSystemConfig({
-      autoSaveRanges: formData.autoSaveRanges.map((item) => ({ min: item.min, max: item.max })),
+      autoSaveRanges: formData.autoSaveRanges.map((item) => ({ min: item.min, max: item.max, minInterval: item.minInterval })),
       dailyProofreadLimit: formData.dailyProofreadLimit,
       ...buildAdPayload(),
       ...buildAnnotateTimePayload()
@@ -702,6 +721,7 @@ const handleReset = async () => {
       align-items: center;
       box-sizing: border-box;
       height: 56px;
+      gap: 16px;
       border-bottom: 1px solid var(--theme-border);
       &:last-child {
         border-bottom: none;
@@ -710,6 +730,7 @@ const handleReset = async () => {
     .stepInfo {
       display: flex;
       align-items: center;
+      margin-right: auto;
       .stepBadge {
         display: inline-flex;
         justify-content: center;
@@ -731,6 +752,20 @@ const handleReset = async () => {
         color: #3d4a5c;
       }
     }
+    // 最低保存时间：放在自动保存范围左侧，单位与范围一致
+    .stepInterval {
+      display: flex;
+      align-items: center;
+      flex: none;
+      gap: 8px;
+
+      .stepIntervalLabel {
+        font-size: 12px;
+        color: var(--theme-text-3);
+        white-space: nowrap;
+      }
+    }
+
     .stepRange {
       display: flex;
       align-items: center;

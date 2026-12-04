@@ -10,8 +10,12 @@ export const PROOFREAD_STEPS = [
   { key: 'n5', label: 'N5', name: '长程应变' }
 ]
 
-// 自动保存时间默认范围：每个 N 阶段均为 30-40s
-export const DEFAULT_AUTO_SAVE_RANGES = PROOFREAD_STEPS.map(() => ({ min: 30, max: 40 }))
+// 最低保存时间取值范围（秒）与默认值：点「下一步 / 提交」的间隔下限
+export const MIN_INTERVAL_MIN = 0
+export const MIN_INTERVAL_MAX = 1000
+export const DEFAULT_MIN_INTERVAL = 10
+// 自动保存时间默认范围：每个 N 阶段均为 30-40s，最低保存时间 10s
+export const DEFAULT_AUTO_SAVE_RANGES = PROOFREAD_STEPS.map(() => ({ min: 30, max: 40, minInterval: DEFAULT_MIN_INTERVAL }))
 // 每日校对上限默认值
 export const DEFAULT_DAILY_LIMIT = 50
 // 自动保存时间取值范围（秒）
@@ -113,7 +117,12 @@ const normalizeRange = (range) => {
   const max = Number(range && range.max)
   if (!Number.isInteger(min) || !Number.isInteger(max)) return null
   if (min < AUTO_SAVE_MIN || max > AUTO_SAVE_MAX || min >= max) return null
-  return { min, max }
+  // 最低保存时间必须是非负整数且小于起始时间，异常值收敛到合法区间
+  let minInterval = Number(range && range.minInterval)
+  if (!Number.isInteger(minInterval) || minInterval < MIN_INTERVAL_MIN || minInterval > MIN_INTERVAL_MAX || minInterval >= min) {
+    minInterval = Math.max(MIN_INTERVAL_MIN, Math.min(DEFAULT_MIN_INTERVAL, min - 1))
+  }
+  return { min, max, minInterval }
 }
 
 const normalizeLimit = (value) => {
@@ -166,4 +175,13 @@ export function resetSystemConfig() {
   const config = cloneDefaults()
   saveSystemConfig(config)
   return config
+}
+
+// 某阶段（step 从 1 开始）的最低保存时间，单位秒；读取失败按 0 处理（不限制）
+export const getMinInterval = (step) => {
+  const config = getSystemConfig()
+  const list = config.autoSaveRanges || []
+  if (!list.length) return 0
+  const index = Math.min(Math.max(Number(step) - 1, 0), list.length - 1)
+  return Number(list[index]?.minInterval) || 0
 }
