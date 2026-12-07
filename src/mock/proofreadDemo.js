@@ -171,29 +171,36 @@ export const COT_RECORD_STATUS_SORT = {
 // 将文件状态(proofreadStatus) 映射为 COT 病历状态
 export const toCotRecordStatus = (proofreadStatus) => FILE_TO_COT_STATUS[proofreadStatus] ?? 0
 
+// 任务状态三态：0 进行中 / 1 已完成 / 2 未开始
+export const TASK_STATUS = { ONGOING: 0, DONE: 1, NOT_STARTED: 2 }
+
 const statusNames = {
   0: '进行中',
   1: '已完成',
-  2: '待审核',
-  3: '审核中'
+  2: '未开始',
+  3: '进行中'
 }
 
 // ===================== 任务状态计算逻辑 =====================
-// 根据任务下所有病历的 proofreadStatus 计算任务状态：
-// 进行中(0)：无审核通过/审核未通过病历，且非全部待审核
-// 待审核(2)：所有病历状态为待审核(5)
-// 审核中(3)：至少一份审核通过(7)或审核未通过(8)，其余待审核(5)
-// 已完成(1)：所有病历审核通过(7)
+// 只看标注状态，三种结果：
+// 未开始(2)：任务下所有病历的标注状态都是「待标注」
+// 已完成(1)：任务下所有病历的标注状态都是「审核通过」
+// 进行中(0)：其余情况
 export const computeTaskStatus = (records) => {
-  const statuses = records.map(r => r.proofreadStatus)
-  const hasReviewResult = statuses.some(s => s === 7 || s === 8)
-  const allPassed = statuses.every(s => s === 7)
-  const allPendingReview = statuses.every(s => s === 5)
+  const statuses = (records || []).map(r => toAnnotateStatus(r.proofreadStatus))
+  if (!statuses.length) return TASK_STATUS.NOT_STARTED
+  if (statuses.every(status => status === 1)) return TASK_STATUS.NOT_STARTED
+  if (statuses.every(status => status === 5)) return TASK_STATUS.DONE
+  return TASK_STATUS.ONGOING
+}
 
-  if (allPassed) return 1 // 已完成
-  if (allPendingReview) return 2 // 待审核
-  if (hasReviewResult) return 3 // 审核中
-  return 0 // 进行中
+// 任务列表统计：标注任务总数（病历数）/ 待审核数量（标注状态为「审核中」的病历数）
+export const getTaskStats = (records) => {
+  const list = records || []
+  return {
+    annotateTotal: list.length,
+    pendingAudit: list.filter(item => toAnnotateStatus(item.proofreadStatus) === 3).length
+  }
 }
 
 // 生成稳定的18位数字任务编号
@@ -214,8 +221,8 @@ const buildRecords = (taskId, status, taskIndex = 0) => Array.from({ length: 5 }
     // 已完成：所有病历审核通过
     proofreadStatus = 7
   } else if (status === 2) {
-    // 待审核：所有病历状态为待审核
-    proofreadStatus = 5
+    // 未开始：所有病历都还是待标注
+    proofreadStatus = 1
   } else if (status === 3) {
     // 审核中：至少一份审核通过或未通过，其余待审核
     proofreadStatus = [7, 8, 5, 5, 5][index]

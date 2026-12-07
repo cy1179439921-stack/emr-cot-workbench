@@ -36,7 +36,13 @@
           demo
         />
       </el-tab-pane>
-      <el-tab-pane label="任务管理" name="task">
+      <el-tab-pane name="task">
+        <!-- tab 头部数字：当前项目下需要审核的任务数，为 0 不展示 -->
+        <template #label>
+          <span class="pdTabLabel">
+            任务管理<em v-if="pendingTaskCount > 0" class="pdTabBadge">{{ pendingTaskCount }}</em>
+          </span>
+        </template>
         <TaskManagement :project-id="projectId" embedded />
       </el-tab-pane>
     </el-tabs>
@@ -49,7 +55,8 @@ import { useRoute, useRouter } from 'vue-router'
 import MedicalRecordList from '@/components/research/medicalRecordList.vue'
 import TaskManagement from '@/components/research/taskManagement.vue'
 import { getPagePermission } from '@/hooks/permissionHooks'
-import { getProject, resolveProjectStatus } from '@/mock/projectDemo'
+import { getProject, resolveProjectStatus, getProjectTasks } from '@/mock/projectDemo'
+import { getTaskStats } from '@/mock/proofreadDemo'
 
 const route = useRoute()
 const router = useRouter()
@@ -59,6 +66,12 @@ const activeTab = ref('file')
 const projectId = computed(() => String(route.query.projectId || ''))
 const project = computed(() => getProject(projectId.value))
 const statusInfo = computed(() => (project.value ? resolveProjectStatus(project.value) : { label: '-', value: 'UNASSIGNED' }))
+
+// 本项目需要审核的任务数（存在待审核标注的任务），用于 tab 头部角标
+const pendingTaskCount = computed(() => {
+  if (!project.value) return 0
+  return getProjectTasks(projectId.value).filter(task => getTaskStats(task.records).pendingAudit > 0).length
+})
 
 const goBack = () => router.push({ name: 'medicalRecordPool' })
 </script>
@@ -118,6 +131,29 @@ const goBack = () => router.push({ name: 'medicalRecordPool' })
   :deep(.el-tabs__content) {
     flex: 1;
     min-height: 0;
+  }
+
+  :deep(.el-tabs__item) {
+    .pdTabLabel {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pdTabBadge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 9px;
+      background: var(--el-color-danger);
+      color: #fff;
+      font-size: 11px;
+      font-style: normal;
+      line-height: 1;
+    }
   }
 
   :deep(.el-tab-pane) {

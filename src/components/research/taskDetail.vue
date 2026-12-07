@@ -58,9 +58,11 @@
         <el-table-column prop="annotator" label="标注人" :min-width="echartsToPx(110)"></el-table-column>
         <el-table-column prop="startedAt" label="开始标注时间" :min-width="echartsToPx(160)"></el-table-column>
         <el-table-column prop="finishedAt" label="最后标注时间" :min-width="echartsToPx(160)"></el-table-column>
-        <el-table-column label="操作" :width="echartsToPx(90)" fixed="right">
+        <el-table-column label="操作" :width="echartsToPx(140)" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="viewRecord(row)">查看</el-button>
+            <!-- 从任务列表「审核」进入时，待审核的标注可直接审核 -->
+            <el-button v-if="isAuditEntry && row.annotateStatus === 3" type="primary" link @click="goAudit(row)">审核</el-button>
           </template>
         </el-table-column>
       </commonTable>
@@ -74,7 +76,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight } from '@element-plus/icons-vue'
 import commonTable from '@/components/common/commonTable.vue'
 import { echartsToPx } from '@/utils/utils.js'
-import { getDemoRecords, ANNOTATE_STATUS_LABEL, ANNOTATE_STATUS_TAG, toVersionAnnotateStatus } from '@/mock/proofreadDemo'
+import { getDemoRecords, ANNOTATE_STATUS_LABEL, ANNOTATE_STATUS_TAG, toVersionAnnotateStatus, computeTaskStatus } from '@/mock/proofreadDemo'
 import { withCotIdsList } from '@/mock/projectDemo'
 
 const route = useRoute()
@@ -132,22 +134,35 @@ const viewRecord = (row) => {
   })
 }
 
+// 任务状态三态：未开始 / 进行中 / 已完成
+// 审核：进入病历审核页，返回时回到当前任务详情
+const goAudit = (row) => {
+  router.push({
+    name: 'auditMedical',
+    query: {
+      recordId: row.recordId,
+      demo: '1',
+      backTo: '/proofreadingManagement/taskDetail',
+      backAllocateId: allocateId.value,
+      backTaskStatus: taskStatus.value
+    }
+  })
+}
+
 const TASK_STATUS_OPTIONS = [
+  { value: 2, label: '未开始', type: 'info' },
   { value: 0, label: '进行中', type: 'primary' },
-  { value: 1, label: '已完成', type: 'success' },
-  { value: 2, label: '待审核', type: 'warning' },
-  { value: 3, label: '审核中', type: 'danger' }
+  { value: 1, label: '已完成', type: 'success' }
 ]
+
+// 是否从任务列表的「审核」进入
+const isAuditEntry = computed(() => route.query.audit === '1')
 
 const taskType = computed(() => {
   const queryStatus = Number(route.query.taskStatus)
-  if ([0, 1, 2, 3].includes(queryStatus)) return queryStatus
-  // 兜底：从病历状态反推任务状态
-  const statuses = records.value.map((item) => Number(item.proofreadStatus))
-  if (statuses.length && statuses.every((status) => status === 7)) return 1
-  if (statuses.length && statuses.every((status) => status === 5)) return 2
-  if (statuses.length && statuses.some((status) => [7, 8].includes(status)) && statuses.every((status) => [5, 7, 8].includes(status))) return 3
-  return 0
+  if ([0, 1, 2].includes(queryStatus) && route.query.taskStatus !== '') return queryStatus
+  // 兜底：按标注状态反推
+  return computeTaskStatus(records.value)
 })
 
 const taskStatusConfig = computed(() => {

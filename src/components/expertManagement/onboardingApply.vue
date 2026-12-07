@@ -4,7 +4,7 @@
     <!-- 问候语 -->
     <div class="applyGreeting">
       <h2 class="applyGreetingTitle">{{ greeting }}，{{ applicantName }}</h2>
-      <p class="applyGreetingTip">{{ greetingTip }}</p>
+      <p v-if="greetingTip" class="applyGreetingTip">{{ greetingTip }}</p>
     </div>
 
     <div class="pageHero warmCard">
@@ -199,17 +199,24 @@
         </div>
       </section>
 
-      <!-- 底部说明 + 固定操作栏 -->
-      <p v-if="editable" class="footerTip">
-        填不完可以先「暂存」，下次进来接着填；提交后进入人工审核，通常 1-2 个工作日出结果。
-      </p>
-      <footer v-if="editable" class="formFooter">
-        <el-button class="draftBtn" :disabled="saving" @click="handleSaveDraft">暂存</el-button>
-        <el-button type="primary" class="submitBtn" :loading="saving" @click="handleSubmit">
-          {{ status === 'REJECTED' ? '重新提交审核' : '提交审核' }}
-        </el-button>
-      </footer>
     </el-form>
+
+    <!-- 底部说明 + 固定操作栏：放在表单外，查看态下 el-form 处于 disabled，
+         里面的按钮也会被连带禁用，所以「编辑」不能放在 form 内 -->
+    <p v-if="editable" class="footerTip">
+      填不完可以先「暂存」，下次进来接着填；提交后进入人工审核，通常 1-2 个工作日出结果。
+    </p>
+    <footer v-if="editable" class="formFooter">
+      <el-button class="draftBtn" :disabled="saving" @click="handleSaveDraft">暂存</el-button>
+      <el-button type="primary" class="submitBtn" :loading="saving" @click="handleSubmit">
+        {{ status === 'REJECTED' ? '重新提交审核' : '提交审核' }}
+      </el-button>
+    </footer>
+    <!-- 查看态：未提交/已驳回状态下可再次进入编辑；暂存或提交后自动回到本态 -->
+    <footer v-else-if="canModify" class="formFooter viewFooter">
+      <span class="viewHint">{{ hasContent ? '资料已保存，如需修改请点击「编辑」' : '还没有填写入驻资料，点击「编辑」开始填写' }}</span>
+      <el-button type="primary" class="submitBtn" @click="startEdit">编辑</el-button>
+    </footer>
   </div>
 </template>
 
@@ -243,7 +250,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const state = onboardingState
 
-// 问候语：22-6 夜深了 / 6-10 早上好 / 10-14 中午好 / 14-17 下午好 / 17-22 晚上好
+// 问候语：00-06 夜深了 / 06-09 早上好 / 09-11 上午好 / 11-13 中午好 / 13-17 下午好 / 17-24 晚上好
 const greeting = computed(() => getGreeting())
 const greetingTip = computed(() => getGreetingTip())
 const applicantName = computed(() => {
@@ -267,11 +274,28 @@ onBeforeUnmount(() => clearTimeout(scrollTimer))
 
 const status = computed(() => state.status)
 const statusText = computed(() => ONBOARDING_STATUS_TEXT[state.status] || '未提交')
-// 未提交 / 已驳回时才能编辑表单
-const editable = computed(() => [
+// 未提交 / 已驳回时允许修改；是否可编辑还取决于是否点了「编辑」
+const canModify = computed(() => [
   ONBOARDING_STATUS.NOT_APPLIED,
   ONBOARDING_STATUS.REJECTED
 ].includes(state.status))
+// 编辑态开关：默认查看态，点「编辑」进入编辑态，暂存/提交后回到查看态
+const isEditing = ref(false)
+const editable = computed(() => canModify.value && isEditing.value)
+
+// 已有填写内容（查看态用来给不同的引导文案）
+const hasContent = computed(() => {
+  const f = form || {}
+  return Boolean(f.name || f.phone || f.idCardNo || f.hospitalName ||
+    f.idCardFront?.url || f.idCardBack?.url || f.doctorCertificate?.url || f.titleCertificate?.url)
+})
+
+const startEdit = () => {
+  isEditing.value = true
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+// 提交 / 驳回后状态变化，强制退回查看态
+watch(status, () => { isEditing.value = false })
 
 const form = reactive({ ...createEmptyApplication(), ...(state.form || {}) })
 // 附件必填校验状态（el-form 规则覆盖不到自定义上传组件）
@@ -344,6 +368,8 @@ const handleSubmit = async () => {
   saving.value = true
   try {
     submitApplication(form)
+    // 提交后退出编辑态，回到查看态（状态变为审核中，不可再改）
+    isEditing.value = false
     ElMessage.success('资料已提交，审核结果会通过消息通知您')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } finally {
@@ -351,10 +377,11 @@ const handleSubmit = async () => {
   }
 }
 
-// 暂存：不校验、不改状态，仅保存已填内容
+// 暂存：不校验、不改状态，仅保存已填内容；保存后退出编辑态回到查看态
 const handleSaveDraft = () => {
   if (saving.value) return
   saveDraft(form)
+  isEditing.value = false
   ElMessage.success('已暂存，下次进入会自动带出这次填写的内容')
 }
 
@@ -616,6 +643,16 @@ const goHome = () => {
   min-width: 168px;
   height: 44px;
   font-size: 16px;
+}
+
+/* 查看态底栏：左侧说明 + 右侧「编辑」 */
+.viewFooter {
+  justify-content: space-between;
+
+  .viewHint {
+    font-size: 13px;
+    color: var(--theme-text-3);
+  }
 }
 
 .draftBtn {

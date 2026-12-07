@@ -66,7 +66,7 @@
       <div class="wbGreetingRow">
         <div class="wbGreeting">
           <h2 class="wbGreetingTitle">{{ greeting }}，{{ displayName }}</h2>
-          <p class="wbGreetingTip">
+          <p v-if="festival || careTip" class="wbGreetingTip">
             <span v-if="festival" class="wbFestTag">{{ festival.name }}</span>
             {{ careTip }}
           </p>
@@ -543,11 +543,11 @@ function openTrainingPdf() {
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
+// 历史任务操作文案：待申请/待确认给对应动作，其余状态统一「查看」
 function getActionText(status) {
   if (status === 'UNSETTLED') return '去结算'
   if (status === 'WAITING_EXPERT_CONFIRM') return '去确认'
-  if (['SETTLED', 'WAITING_PAYMENT', 'ARCHIVED'].includes(status)) return '查看'
-  return ''
+  return '查看'
 }
 
 async function fetchProgress() {
@@ -594,12 +594,9 @@ function closeDetailModal() {
   detailVisible.value = false
 }
 
+// 历史任务操作统一：无论待申请、待确认还是其他状态，都进同一张结算单详情页
 function onAction(row) {
-  if (['UNSETTLED', 'WAITING_EXPERT_CONFIRM'].includes(row.settlementStatus)) {
-    router.push({ name: 'laborSettlement' })
-  } else {
-    openDetailModal(row)
-  }
+  openDetailModal(row)
 }
 
 onMounted(() => {
