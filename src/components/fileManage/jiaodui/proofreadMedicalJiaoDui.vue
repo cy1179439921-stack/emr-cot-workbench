@@ -408,8 +408,8 @@ const isRecordView = computed(() => Boolean(routeRecordId.value || recordIdStore
 // 标注次数与标注版本：专家端标注详情不再展示，仅管理后台审核时保留参考
 const isAdminPlatform = computed(() => currentPlatformRole() === 'admin')
 const showAnnotateMeta = computed(() => isRecordView.value && isAdminPlatform.value)
-// 只读模式：从「标注管理」进入只允许查看，不提供「开始校对」；COT标注 / 我的工作台进入可标注
-const isReadonlyView = computed(() => route.query.readonly === '1')
+// 只读模式：从「标注管理 / 病历池查看」进入只允许查看，不提供「开始校对」；COT标注 / 我的工作台进入可标注
+const isReadonlyView = computed(() => route.query.readonly === '1' || route.name === 'viewProofreadMedical')
 // 水印文案：当前登录用户姓名 + 脱敏身份证号
 const userStore = useUserStore()
 const watermarkText = computed(() => buildWatermarkText(userStore.username))
@@ -1118,7 +1118,7 @@ const handleStartProofread = () => {
     ElMessage.warning('当前为查看模式，无校对权限')
     return
   }
-  if (isAuditMode.value || isReannotateMode.value) {
+  if (isAuditMode.value) {
     ElMessage.info('当前为演示数据，暂不支持在线校对')
     return
   }
@@ -1573,11 +1573,13 @@ const submitAuditReject = async () => {
   }
 }
 
-// 提交重新标注：demo 模式下提交后状态变更为待审核，返回 COT 标注列表
+// 提交重新标注：先把当前 N 的编辑内容落到本地，再改状态，避免最后一屏改动丢失
 const handleReannotateSubmit = async () => {
   reannotateSubmitting.value = true
   try {
-    // demo 模式：更新本地病历状态为待审核(5)
+    const nodeData = demoCotRef.value?.getFormData()
+    if (nodeData) commitDemoNode(nodeData)
+    // demo 模式：更新本地病历状态为审核中(5)
     const demoRecord = getDemoRecord(recordId.value)
     if (demoRecord) {
       const task = DEMO_TASKS.find(t => t.id === demoRecord.taskId)
@@ -1587,7 +1589,8 @@ const handleReannotateSubmit = async () => {
         target.rejectReason = ''
       }
     }
-    ElMessage.success('已提交重新标注，病历状态已变更为待审核')
+    medicalStore.clearDirty()
+    ElMessage.success('已提交重新标注，病历状态已变更为审核中')
     goBack()
   } finally {
     reannotateSubmitting.value = false

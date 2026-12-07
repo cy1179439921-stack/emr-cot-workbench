@@ -426,7 +426,7 @@ const editRow = async(row) => {
 // 重置密码
 const resetRow = async(row) => {
   ElMessageBox.confirm(
-    `确认重置账号<span style="font-weight: 500;">【${row.account}】</span>的密码吗？重置后将恢复为初始密码。`,
+    `确认重置账号<span style="font-weight: 500;">【${row.account}】</span>的密码吗？重置后将恢复为初始密码“Ebond@8e3d2”。`,
     '重置密码',
     {
       dangerouslyUseHTMLString: true,

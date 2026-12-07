@@ -107,6 +107,8 @@
       <template v-if="isEdit">
         <el-button @click="handleCancel">取 消</el-button>
         <el-button type="primary" @click="handleSaveDraft">暂 存</el-button>
+        <!-- 重新标注：编辑过程与普通标注一致，随时可提交，提交后回到审核中 -->
+        <el-button v-if="isReannotateMode" type="warning" @click="emit('reannotate')">提交重新标注</el-button>
         <el-button type="danger" class="next-btn" @click="handleNext">
           <span>{{ nextBtnText }}</span>
           <span class="next-chevron">»</span>
@@ -116,14 +118,11 @@
         <el-button type="success" @click="emit('audit-pass')">审核通过</el-button>
         <el-button type="danger" @click="emit('audit-reject')">审核不通过</el-button>
       </template>
-      <template v-else-if="isReannotateMode">
-        <el-button type="primary" @click="emit('reannotate')">提交重新标注</el-button>
-      </template>
       <template v-else-if="readonly">
         <span class="readonly-hint">只读查看，无校对权限</span>
       </template>
       <template v-else>
-        <el-button type="primary" @click="emit('start-proofread')">开始校对</el-button>
+        <el-button type="primary" @click="emit('start-proofread')">{{ isReannotateMode ? '继续标注' : '开始校对' }}</el-button>
       </template>
     </div>
   </div>

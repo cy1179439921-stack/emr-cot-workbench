@@ -36,6 +36,12 @@ export const AD_IMAGE_MAX_SIDE = 960
 export const AD_IMAGE_MAX_BYTES = 380 * 1024
 
 const STORAGE_KEY = 'cot-system-config'
+// 本机演示时 8080（专家端）与 8081（管理后台）端口不同，localStorage 不互通，
+// 但标注时间、自动保存时间这类配置必须在两端同时生效，所以再写一份 cookie（按域名共享）。
+// 广告图是 base64，体积大不能进 cookie，只留在 localStorage。
+const COOKIE_KEY = 'cot_system_config'
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+const COOKIE_FIELDS = ['autoSaveRanges', 'dailyProofreadLimit', 'adEnabled', 'annotateTimeEnabled', 'annotateTime']
 
 // 生成空广告位（默认 1 条，最多 10 条）
 export const createEmptyAdSlots = (count = AD_MIN_COUNT) =>
@@ -131,13 +137,64 @@ const normalizeLimit = (value) => {
   return limit
 }
 
+// ===================== 跨端口共享（cookie 镜像） =====================
+// 读取 cookie 里的轻量配置，失败返回 null
+const readSharedConfig = () => {
+  try {
+    const matched = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_KEY}=([^;]*)`))
+    if (!matched) return null
+    const parsed = JSON.parse(decodeURIComponent(matched[1]))
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch (e) {
+    return null
+  }
+}
+
+// 写入 cookie 镜像：只带轻量字段 + 更新时间，供另一端判断新旧
+const writeSharedConfig = (config) => {
+  const light = { updatedAt: Number(config.updatedAt) || Date.now() }
+  COOKIE_FIELDS.forEach((key) => {
+    if (config[key] !== undefined) light[key] = config[key]
+  })
+  try {
+    document.cookie = `${COOKIE_KEY}=${encodeURIComponent(JSON.stringify(light))}; path=/; max-age=${COOKIE_MAX_AGE}`
+  } catch (e) {
+    console.warn('[系统配置] cookie 共享失败，仅本端生效', e)
+  }
+}
+
 // 读取配置：缺失或损坏时回落到默认值
 export function getSystemConfig() {
   const config = cloneDefaults()
   try {
+    // 本地存的是全量配置；cookie 里是跨端口共享的轻量配置，按更新时间取新的一份
+    let saved = null
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return config
-    const saved = JSON.parse(raw)
+    if (raw) saved = JSON.parse(raw)
+    const shared = readSharedConfig()
+    const sharedUpdated = Number(shared && shared.updatedAt) || 0
+    let localUpdated = Number(saved && saved.updatedAt) || 0
+    if (saved && !localUpdated) {
+      // 老版本存的配置没有时间戳，不能直接当成「最新」：已有共享副本就以共享副本为准
+      if (sharedUpdated) {
+        saved = { ...saved, ...shared, ads: saved.ads }
+        localUpdated = sharedUpdated
+      } else {
+        // 没有共享副本：补一个时间戳并共享出去，专家端刷新后即可生效
+        saved = { ...saved, updatedAt: Date.now() }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved))
+        localUpdated = saved.updatedAt
+        writeSharedConfig(saved)
+      }
+    } else if (shared && sharedUpdated > localUpdated) {
+      // 另一端（管理后台 8081）刚改过配置：以它为准，广告图仍用本端的
+      saved = { ...saved, ...shared, ads: saved && saved.ads }
+      localUpdated = sharedUpdated
+    } else if (saved && sharedUpdated < localUpdated) {
+      // 本端是最新的一份（另一端还没写过或写得更早），补写 cookie 镜像
+      writeSharedConfig(saved)
+    }
+    if (!saved) return config
     if (Array.isArray(saved.autoSaveRanges) && saved.autoSaveRanges.length === PROOFREAD_STEPS.length) {
       saved.autoSaveRanges.forEach((item, index) => {
         const range = normalizeRange(item)
@@ -156,9 +213,12 @@ export function getSystemConfig() {
   return config
 }
 
-// 保存配置
+// 保存配置：本地存全量（含广告图），同时写 cookie 镜像给另一端
 export function saveSystemConfig(config) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(config))
+  const payload = { ...config, updatedAt: Date.now() }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+  writeSharedConfig(payload)
+  return payload
 }
 
 // 取当前生效的广告：关闭或无自定义图片时返回 null，由调用方回落到内置宣传图

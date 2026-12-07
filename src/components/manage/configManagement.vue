@@ -593,7 +593,7 @@ const persistConfig = () => {
 const handleSave = () => {
   if (!validateForm()) return
   if (!persistConfig()) return
-  ElMessage.success('配置已保存')
+  ElMessage.success('配置已保存，专家端即时生效')
 }
 
 const handleReset = async () => {

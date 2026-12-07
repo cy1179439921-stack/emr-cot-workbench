@@ -93,9 +93,10 @@
             <span>{{ formatEmpty(row.endTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" fixed="right" width="120">
+        <el-table-column label="操作" fixed="right" width="160">
           <template #default="{ row }">
-            <el-button type="primary" link @click="viewCotRecord(row)">查看</el-button>
+            <el-button v-if="isAnnotatable(row)" type="primary" link @click="startAnnotate(row)">{{ annotateActionText(row) }}</el-button>
+            <el-button v-if="Number(row.annotateStatus) !== 1" type="primary" link @click="viewCotRecord(row)">查看</el-button>
           </template>
         </el-table-column>
       </CommonTable>
@@ -120,8 +121,8 @@ export default { name: 'CotAnnotationPage' }
 <script setup>
 import { ref, onMounted } from 'vue'
 import dayjs from 'dayjs'
+import { ElMessage } from 'element-plus'
 import router from '@/router'
-import { loadPendingRecords } from '@/api/api_cot.js'
 import { getPagePermission } from '@/hooks/permissionHooks'
 import { ensureAnnotateTime } from '@/utils/annotateTime'
 import {
@@ -264,6 +265,20 @@ function viewCotRecord(row) {
   })
 }
 
+// 可继续标注的状态：待标注(1) / 标注中(2) / 审核未通过(4)；审核中(3)、审核通过(5) 只能查看
+const ANNOTATABLE_STATUS = [1, 2, 4]
+const isAnnotatable = (row) => ANNOTATABLE_STATUS.includes(Number(row.annotateStatus))
+const annotateActionText = (row) => (Number(row.annotateStatus) === 1 ? '开始标注' : '继续标注')
+
+// 进入标注详情：demo=1 走本地演示数据；审核未通过再带 reannotate=1，
+// 详情页可继续标注，提交后病历状态回到「审核中」
+function startAnnotate(row) {
+  if (!ensureAnnotateTime()) return
+  const query = { recordId: row.recordId, demo: '1', backTo: '/medicalRecordProofreading' }
+  if (Number(row.annotateStatus) === 4) query.reannotate = '1'
+  router.push({ name: 'cotAnnotation', query })
+}
+
 // 重置查询条件并刷新
 function onReset() {
   searchInfo.value = {
@@ -289,18 +304,17 @@ function handleSizeChange() {
   onSearch()
 }
 
-// 跳转至标注页
-async function onStartAnnotation() {
-  // 不在可标注时段内时先提醒，避免进去后发现无法操作
+// 跳转至标注页：优先待标注，其次标注中，最后审核未通过；列表里没有可标注病历就提示
+function onStartAnnotation() {
   if (!ensureAnnotateTime()) return
-  try {
-    const data = await loadPendingRecords()
-    if (data.code === 10000 && data.data?.recordId && data.data?.userAllocateId) {
-      router.push({ name: 'cotAnnotation' })
-    }
-  } catch (e) {
-    // demo 模式：接口不可用时静默处理
+  const target = [1, 2, 4]
+    .map(status => tableData.value.find(item => Number(item.annotateStatus) === status))
+    .find(Boolean)
+  if (!target) {
+    ElMessage.warning('当前没有可标注的病历，换个筛选条件再看看')
+    return
   }
+  startAnnotate(target)
 }
 
 // 空值显示占位符 '-'

@@ -72,6 +72,9 @@ import { useMedicalStore } from '@/store/medicalStore'
 import { getToken } from '@/utils/crypto'
 import { onboardingState, ONBOARDING_STATUS } from '@/utils/onboarding'
 import { currentPlatformRole, loginRouteByRole, resolvePlatform } from '@/utils/platform'
+// 布局挂载时读一次系统配置：其一刷新标注时段等配置，其二把本端配置补写进 cookie，
+// 让另一个端口（8080 专家端 / 8081 管理后台）也能读到同一份配置
+import { getSystemConfig } from '@/utils/systemConfig'
 import _ from 'lodash'
 // import { useTobeDoneStore } from '@/store/tobeDoneStore'
 const medicalStore = useMedicalStore()
@@ -176,6 +179,8 @@ const toGetUserMenu = async () => {
   }
 }
 onMounted(() => {
+  // 读一次配置，顺带把配置镜像写进 cookie，保证两端（8080/8081）配置一致
+  getSystemConfig()
   emitter.on('showGlobalLoading', () => {
     loadingFlag.value = true
   })

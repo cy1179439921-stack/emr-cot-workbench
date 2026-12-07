@@ -191,7 +191,7 @@
     >
       <div class="resetPwdBody">
         <i class="iconfont icon-tishi-yidongwenjianjia"></i>
-        <span>确认重置账号【{{ resetTarget.account }}】的密码吗？重置后将恢复为初始密码。</span>
+        <span>确认重置账号【{{ resetTarget.account }}】的密码吗？重置后将恢复为初始密码“Ebond@8e3d2”。</span>
       </div>
       <template #footer>
         <span class="dialog-footer">
