@@ -272,16 +272,6 @@
 
     </template>
 
-    <!-- 结算单详情（全屏浮层：teleport 到 body，避免被首页布局与顶栏挤压） -->
-    <Teleport to="body">
-      <SettlementDetailModal
-        v-if="detailVisible"
-        :row="detailRow"
-        :show-footer="false"
-        overlay
-        @back="closeDetailModal"
-      />
-    </Teleport>
   </div>
 </template>
 
@@ -296,7 +286,6 @@ import { useRouter } from 'vue-router'
 import { getExpertProgress, getExpertHistoryTasks } from '@/api/api_cot'
 import { SETTLE_STATUSALL } from '@/utils/cotEnums'
 import EmptyState from '@/components/common/emptyState.vue'
-import SettlementDetailModal from '@/components/cot/settlementDetailModal.vue'
 import { captureShareCode } from '@/utils/shareCode'
 import { useUserStore } from '@/store/user'
 import { DEMO_USER } from '@/mock/demoUser'
@@ -392,8 +381,6 @@ const total = ref(0)
 const loading = ref(false)
 const contractStatus = ref('')
 const isContractSigned = computed(() => contractStatus.value === 'SIGNED')
-const detailVisible = ref(false)
-const detailRow = ref(null)
 
 const STATUS_DOT_COLOR = {
   UNSETTLED: 'var(--theme-warning)',
@@ -588,18 +575,10 @@ function goAnnotation() {
   router.push({ name: 'medicalRecordProofreading' })
 }
 
-function openDetailModal(row) {
-  detailRow.value = row
-  detailVisible.value = true
-}
-
-function closeDetailModal() {
-  detailVisible.value = false
-}
-
-// 历史任务操作统一：无论待申请、待确认还是其他状态，都进同一张结算单详情页
+// 历史任务操作统一：无论待申请、待确认还是其他状态，都跳到结算单详情页
+// 走路由（页面内跳转），顶部与左侧导航保持可见，不用浮层
 function onAction(row) {
-  openDetailModal(row)
+  router.push({ name: 'expertSettlementDetail', query: { allocateId: row.allocateId }})
 }
 
 onMounted(() => {

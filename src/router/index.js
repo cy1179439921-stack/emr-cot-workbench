@@ -90,6 +90,18 @@ const routes = [
         component: () => import('../components/cot/laborSign.vue')
       },
       {
+        // 首页历史任务的结算单详情：页面内跳转，保留顶部与左侧导航
+        name: 'expertSettlementDetail',
+        path: '/expertSettlementDetail',
+        title: '结算单详情',
+        type: 1,
+        hidden: true,
+        meta: {
+          activeName: 'expertWorkbench'
+        },
+        component: () => import('../views/expertSettlementDetail.vue')
+      },
+      {
         name: 'laborSettlement',
         path: '/laborSettlement',
         title: '劳务结算',
