@@ -1,6 +1,6 @@
 // 首页问候语：按时间给问候 + 日历（年月日/星期/时分）+ 节日关怀提示
 // 时段划分：00-06 夜深了 / 06-09 早上好 / 09-11 上午好 / 11-13 中午好 / 13-17 下午好 / 17-24 晚上好
-// 09-11 不配关怀提示（按设计稿留空）
+// 六段均配关怀提示
 // 节日关怀全天 24 小时生效
 
 export const GREETING_START_HOUR = 6
@@ -25,7 +25,7 @@ export const getGreetingTip = (date = new Date()) => {
   const hour = date.getHours()
   if (hour < 6) return '忙碌一天，记得早点休息~'
   if (hour < 9) return '愿今天的工作从容顺畅~'
-  if (hour < 11) return ''
+  if (hour < 11) return '忙起来也别忘了喝口水~'
   if (hour < 13) return '记得好好吃饭，给身体充充电~'
   if (hour < 17) return '忙碌间隙，不妨起身稍作休息~'
   return '忙碌一天，别让自己太过劳累~'

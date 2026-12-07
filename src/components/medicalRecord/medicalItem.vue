@@ -11,7 +11,7 @@
           <span class="value">{{patientInfo?.medicalRecordId || '-'}}</span>
         </div>
         <div class="item">
-          <span class="title">文件ID：</span>
+          <span class="title">文件编号：</span>
           <span class="value">{{patientInfo?.fileId || '-'}}</span>
         </div>
         <div class="item">

@@ -70,7 +70,7 @@ watch(() => activeMedical.value, (newVal) => {
     z-index: 1;
     padding-top: 8px;
     // background-color: var(--theme-card);
-    background: var(--theme-bg)#fafafa;
+    background: var(--theme-bg, #fafafa);
     :deep(.el-tabs__item) {
       padding: 0 0 0 26px !important;
       border: 0;
@@ -99,7 +99,7 @@ watch(() => activeMedical.value, (newVal) => {
     :deep(.is-active) {
       border: 0;
       border-radius: 6px 6px 0 0;
-      // background-color: var(--theme-bg)#fafafa;
+      // background-color: var(--theme-bg, #fafafa);
       background: var(--theme-card);
       box-shadow: 0 0 6px 0 rgba(0, 0, 0, 0.08);
     }

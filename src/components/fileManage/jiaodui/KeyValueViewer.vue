@@ -30,7 +30,7 @@ const validItems = computed(() => {
 .key-value-viewer {
   .kv-view-list {
     overflow: hidden;
-    background: var(--theme-bg)#fafbfc;
+    background: var(--theme-bg, #fafbfc);
   }
 
   .kv-view-row {

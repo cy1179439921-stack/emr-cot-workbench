@@ -318,7 +318,7 @@ const searchInit = ref([
   },
   {
     id: '0-3',
-    label: '文件ID',
+    label: '文件编号',
     maxlength: 19,
     type: 'positiveInteger',
     value: 'fileId',
@@ -390,12 +390,12 @@ const common = reactive({
   initColumn: [
     { label: '就诊ID', value: 'id', fixed: 'left', minWidth: 140 },
     { label: '患者ID', value: 'patientId', fixed: 'left', minWidth: 140 },
-    { label: '文件ID', value: 'fileId', minWidth: 140 }
+    { label: '文件编号', value: 'fileId', minWidth: 140 }
   ],
   column: [
     { label: '就诊ID', value: 'id', fixed: 'left', minWidth: 140 },
     { label: '患者ID', value: 'patientId', fixed: 'left', minWidth: 140 },
-    { label: '文件ID', value: 'fileId', minWidth: 140 }
+    { label: '文件编号', value: 'fileId', minWidth: 140 }
   ]
 })
 common.column = common.column.concat(

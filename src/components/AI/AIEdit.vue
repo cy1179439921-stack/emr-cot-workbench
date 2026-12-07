@@ -395,7 +395,7 @@ onUnmounted(() => {
           }
         }
         .edit-button {
-          background-color: var(--theme-bg)#f0f3f8;
+          background-color: var(--theme-bg, #f0f3f8);
           font-size: 18px;
           color: var(--theme-text);
 

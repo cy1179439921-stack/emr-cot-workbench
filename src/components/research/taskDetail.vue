@@ -248,7 +248,7 @@ const goBack = () => {
     grid-template-columns: repeat(4, 1fr);
     gap: 16px;
     padding: 16px;
-    background: var(--theme-bg)#f5f7fa;
+    background: var(--theme-bg, #f5f7fa);
 
     .task-card {
       background: var(--theme-card);

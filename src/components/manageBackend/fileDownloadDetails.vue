@@ -37,7 +37,7 @@
           <li class="mt-32 flex">
             <span class="label">查询条件: </span>
             <div class="value br">
-              <span v-if="listHandler?.fileId">{{'文件ID' + '：' + listHandler?.fileId }}</span>
+              <span v-if="listHandler?.fileId">{{'文件编号' + '：' + listHandler?.fileId }}</span>
               <span v-if="listHandler?.fileName">{{'文件名' + '：' + listHandler?.fileName }}</span>
               <span v-if="listHandler?.hospital?.length">{{'所属医院' + '：' + transfromEnumsLable(hospitalGroupOptions,listHandler?.hospital)}}</span>
               <span v-if="(listHandler?.enterHospitalDate || []).length >0">{{'入库时间' + '：' + transformParams(listHandler?.enterHospitalDate)}}</span>

@@ -335,7 +335,7 @@ onMounted(() => {
   width: 100%;
   height: 100%;
   padding: 16px;
-  background: var(--theme-bg)#f5f7fa;
+  background: var(--theme-bg, #f5f7fa);
 }
 
 .filter-card,

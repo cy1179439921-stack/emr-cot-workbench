@@ -36,7 +36,7 @@ defineProps({
   flex: 1;
   width: 100%;
   height: 100%;
-  background: var(--theme-bg)#f7f8f9;
+  background: var(--theme-bg, #f7f8f9);
   .pixel-spinner {
     margin-bottom: 14px;
   }

@@ -8,7 +8,7 @@
         </div>
         <div class="searchContainer">
           <el-form ref="searchForm" class="commonSearch" :inline="true" :model="searchInfo" @submit.prevent>
-            <el-form-item label="文件ID" class="form-query-select">
+            <el-form-item label="文件编号" class="form-query-select">
               <el-input v-model="searchInfo.fileId" clearable placeholder="请填写内容" maxlength="19" @keyup.enter="onSubmit" oninput="value=value.replace(/[^\d.]/g,'')"></el-input>
             </el-form-item>
             <el-form-item label="文件名" class="form-query-select">
@@ -74,7 +74,7 @@
           <el-button type="primary" @click="newResearch" v-if="!userStore.needCheckPermission || hadPermissionList.includes('文件上传')">上传文件</el-button>
         </header>
         <commonTable class="singleTable emptyDefaultTable btnsLastCell" :data="tableData">
-          <el-table-column prop="fileId" label="文件ID" min-width="100"></el-table-column>
+          <el-table-column prop="fileId" label="文件编号" min-width="100"></el-table-column>
           <el-table-column prop="fileName" label="文件名" min-width="100"></el-table-column>
           <el-table-column prop="agencyName" label="所属医院" min-width="100"></el-table-column>
           <el-table-column label="病种" min-width="140">

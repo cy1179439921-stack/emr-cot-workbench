@@ -201,7 +201,7 @@ const handleClickTab = (index) => {
     padding: 0;
     padding-bottom: 16px;
     // background: linear-gradient(139deg, #ebeff2 0%, #f0f8ff 51%, #d5dbf3 100%);
-    background: var(--theme-bg)#f0f3f8;
+    background: var(--theme-bg, #f0f3f8);
     .topNav {
       margin: 16px;
       ul {

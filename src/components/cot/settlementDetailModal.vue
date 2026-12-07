@@ -1,5 +1,5 @@
 <template>
-  <div class="settlement-detail-page">
+  <div class="settlement-detail-page" :class="{ 'is-overlay': overlay }">
     <!-- 顶部返回栏 -->
     <div class="detail-topbar">
       <div class="back-btn" @click="emit('back')">
@@ -181,6 +181,11 @@ const props = defineProps({
   showFooter: {
     type: Boolean,
     default: true
+  },
+  // 是否以全屏浮层方式打开（专家端首页从历史任务进入时用，避免被平台顶栏压住）
+  overlay: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -302,8 +307,14 @@ onMounted(() => {
   z-index: 10;
   flex-direction: column;
   box-sizing: border-box;
-  background: var(--theme-bg)#f5f7fa;
+  background: var(--theme-bg, #f5f7fa);
   inset: 0;
+
+  // 全屏浮层：从首页历史任务打开时盖住整页（含平台顶栏），由页面自带「返回」退出
+  &.is-overlay {
+    position: fixed;
+    z-index: 3000;
+  }
 }
 
 .detail-topbar {
@@ -388,7 +399,7 @@ onMounted(() => {
   gap: 8px;
 
   &:hover {
-    background: var(--theme-bg)#f5f7fa;
+    background: var(--theme-bg, #f5f7fa);
     color: var(--theme-primary);
   }
 
@@ -430,7 +441,7 @@ onMounted(() => {
   min-width: 0;
   min-height: 0;
   padding: 16px;
-  background: var(--theme-bg)#f5f7fa;
+  background: var(--theme-bg, #f5f7fa);
 }
 
 .detail-card {

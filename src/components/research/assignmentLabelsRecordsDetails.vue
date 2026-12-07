@@ -49,7 +49,7 @@ const getStatusConfig = (status) => lodash.find(statusOption, { value: status })
 const tableData = ref([]) // 表格数据
 const columns = ref([
   {
-    label: '文件ID',
+    label: '文件编号',
     prop: 'id',
     minWidth: 150
   },

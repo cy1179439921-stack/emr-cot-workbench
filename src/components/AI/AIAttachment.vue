@@ -50,7 +50,7 @@ const fileSize = computed(() => {
 .attachment-div {
   margin-bottom: 10px;
   border-radius: 8px;
-  background: var(--theme-bg)#f0f3f8;
+  background: var(--theme-bg, #f0f3f8);
   .file-section {
     display: flex;
     position: relative;

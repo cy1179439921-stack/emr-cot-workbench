@@ -1045,7 +1045,7 @@ onMounted(async() => {
   align-items: center;
   width: 100%;
   height: 100%;
-  background: var(--theme-bg)#f0f3f8;
+  background: var(--theme-bg, #f0f3f8);
   .titleHeader {
     display: flex;
     align-items: center;

@@ -653,10 +653,10 @@ defineExpose({ getEditingMedicalContent, getData, getValidateResult })
         min-height: 32px !important;
         margin-bottom: 2px;
         border-radius: 4px;
-        background: var(--theme-bg)#fafbfc;
+        background: var(--theme-bg, #fafbfc);
       }
       :deep(.el-input__count) {
-        background: var(--theme-bg)#fafbfc;
+        background: var(--theme-bg, #fafbfc);
       }
     }
   }

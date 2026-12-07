@@ -272,13 +272,16 @@
 
     </template>
 
-    <!-- 结算单详情（全屏视图） -->
-    <SettlementDetailModal
-      v-if="detailVisible"
-      :row="detailRow"
-      :show-footer="false"
-      @back="closeDetailModal"
-    />
+    <!-- 结算单详情（全屏浮层：teleport 到 body，避免被首页布局与顶栏挤压） -->
+    <Teleport to="body">
+      <SettlementDetailModal
+        v-if="detailVisible"
+        :row="detailRow"
+        :show-footer="false"
+        overlay
+        @back="closeDetailModal"
+      />
+    </Teleport>
   </div>
 </template>
 

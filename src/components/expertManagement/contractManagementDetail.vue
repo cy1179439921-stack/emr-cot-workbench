@@ -533,7 +533,7 @@ onMounted(() => {
   flex-direction: column;
   width: 100%;
   height: 100%;
-  background-color: var(--theme-bg)#f5f6f9;
+  background-color: var(--theme-bg, #f5f6f9);
 
   .pageHeader {
     display: flex;
@@ -760,7 +760,7 @@ onMounted(() => {
   padding: 16px 24px;
   border: 1px solid #e8e8e8;
   border-radius: 6px;
-  background-color: var(--theme-bg)#fafafa;
+  background-color: var(--theme-bg, #fafafa);
 
   .fileLeft {
     display: flex;
@@ -839,7 +839,7 @@ onMounted(() => {
   :deep(.previewContainer) {
     width: 204px;
     height: 125px;
-    background-color: var(--theme-bg)#f5f7fa;
+    background-color: var(--theme-bg, #f5f7fa);
   }
 
   .imgSubText {

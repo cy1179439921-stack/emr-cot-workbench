@@ -120,6 +120,18 @@
           font-variant-numeric: tabular-nums;
         }
 
+        // 「本次任务」标记：只在当前任务产生的那条标注上出现
+        .versionFlag {
+          padding: 0 4px;
+          border: 1px solid rgba(54, 112, 248, 0.35);
+          border-radius: 2px;
+          background: rgba(54, 112, 248, 0.08);
+          font-size: 10px;
+          line-height: 13px;
+          color: #3670f8;
+          white-space: nowrap;
+        }
+
         .versionReview {
           padding: 0 5px;
           border-radius: 2px;
@@ -139,9 +151,11 @@
             color: #d9820b;
           }
 
+          // 审核未通过：可悬浮查看驳回原因
           &.is-4 {
             background: rgba(255, 78, 78, 0.12);
             color: #ff4e4e;
+            cursor: help;
           }
 
           &.is-5 {

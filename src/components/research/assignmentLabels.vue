@@ -16,7 +16,7 @@
       </div>
       <template v-if="step===1">
         <el-form ref="ruleFormRef" :label-width="pxToRem(100)" label-position="left" :model="formData" class="new_DialogForm" >
-          <el-form-item label="文件ID：">
+          <el-form-item label="文件编号：">
             <commonMultiSelectWithSearch v-model="formData.recordIds" :options="recordIdsOptions" placeholder="请选择一项"></commonMultiSelectWithSearch>
             <!-- <commonMultipleSelect v-model="formData.recordIds" :options="recordIdsOptions" placeholder="请选择一项"/> -->
           </el-form-item>
@@ -158,7 +158,7 @@ const handelSearch = () => {
 const tableData = ref([]) // 表格数据
 const columns = ref([
   {
-    label: '文件ID',
+    label: '文件编号',
     prop: 'id',
     minWidth: 150
   },

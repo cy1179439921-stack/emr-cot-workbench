@@ -632,7 +632,7 @@ porps.isHistory ? historyInit() : getReviewContent()
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
-  background: var(--theme-bg)#f0f3f8;
+  background: var(--theme-bg, #f0f3f8);
   .header {
     display: flex;
     justify-content: space-between;

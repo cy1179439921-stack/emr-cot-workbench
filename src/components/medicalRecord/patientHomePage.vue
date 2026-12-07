@@ -372,7 +372,7 @@ defineExpose({
     box-sizing: border-box;
     height: 48px;
     padding: 0 26px;
-    background-color: var(--theme-bg)#fafafa;
+    background-color: var(--theme-bg, #fafafa);
     p:nth-child(1) {
       display: flex;
       align-items: center;

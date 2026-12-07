@@ -1049,7 +1049,7 @@ onUnmounted(() => {
   align-items: center;
   width: 100%;
   height: 100%;
-  background-color: var(--theme-bg)#f0f3f8;
+  background-color: var(--theme-bg, #f0f3f8);
   .topHeader {
     display: flex;
     align-items: center;

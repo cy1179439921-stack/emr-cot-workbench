@@ -77,7 +77,7 @@ const data = reactive({})
     margin-bottom: 8px;
     padding: 16px;
     border-radius: 4px;
-    background-color: var(--theme-bg)#fafafa;
+    background-color: var(--theme-bg, #fafafa);
     span {
       line-height: 20px;
       font-weight: 400;

@@ -345,7 +345,7 @@ defineExpose({
             color: var(--theme-text);
           }
           &:hover {
-            background: var(--theme-bg)#f0f3f8;
+            background: var(--theme-bg, #f0f3f8);
           }
           &.active {
             border: 1px solid #c9d9ff;

@@ -14,10 +14,6 @@
             <span class="value">{{info?.id || '-'}}</span>
           </div>
           <div class="item">
-            <span class="title">文档编号：</span>
-            <span class="value">{{info?.documentId || '-'}}</span>
-          </div>
-          <div class="item">
             <span class="title">年龄：</span>
             <span class="value">{{info?.age || '-'}}</span>
           </div>
@@ -33,7 +29,7 @@
             <span class="title">Loop数：</span>
             <span class="value">{{info?.loopCount || '-'}}</span>
           </div>
-          <div class="item" v-if="isRecordView">
+          <div class="item" v-if="isRecordView && !isAdminPlatform">
             <span>状态：</span>
             <span class="status" :class="'status' + info.proofreadStatus">{{getStatus(info.proofreadStatus)}}</span>
             <span v-if="info.proofreadStatus === 8 && info.rejectReason" class="reject-reason">（不通过原因：{{ info.rejectReason }}）</span>
@@ -49,20 +45,27 @@
       <div class="versionStrip" v-if="showAnnotateMeta && annotateVersions.length">
         <span class="versionLabel">标注记录：</span>
         <div class="versionTabs">
-          <button
+          <el-tooltip
             v-for="item in annotateVersions"
             :key="item.id || item.version"
-            type="button"
-            class="versionTab"
-            :class="{ 'is-active': activeVersion === item.version }"
-            :title="item.id"
-            @click="activeVersion = item.version">
-            <span class="versionLine">
-              <span class="versionName">{{ item.annotator || '-' }}</span>
-              <span class="versionReview" :class="'is-' + versionStatusValue(item)">{{ versionStatusLabel(item) }}</span>
-            </span>
-            <span class="versionTime">{{ item.startedAt || '未开始' }}</span>
-          </button>
+            placement="bottom"
+            :disabled="versionStatusValue(item) !== 4"
+            :content="versionRejectTip(item)">
+            <button
+              type="button"
+              class="versionTab"
+              :class="{ 'is-active': activeVersion === item.version }"
+              :title="versionRejectTip(item) || item.id"
+              @click="activeVersion = item.version">
+              <span class="versionLine">
+                <span class="versionName">{{ item.annotator || '-' }}</span>
+                <!-- 本次任务产生的标注单独标出来，便于和同一病历的历史标注区分 -->
+                <span v-if="isCurrentTaskVersion(item)" class="versionFlag">本次任务</span>
+                <span class="versionReview" :class="'is-' + versionStatusValue(item)">{{ versionStatusLabel(item) }}</span>
+              </span>
+              <span class="versionTime">{{ item.startedAt || '未开始' }}</span>
+            </button>
+          </el-tooltip>
         </div>
       </div>
       <div class="content">
@@ -540,6 +543,19 @@ const versionStatusValue = (item) => {
   return toAnnotateStatus(info.value.proofreadStatus)
 }
 const versionStatusLabel = (item) => ANNOTATE_STATUS_LABEL[versionStatusValue(item)] || '-'
+// 本次任务对应的标注版本：优先用病历当前的标注编号，缺失时取最后一个版本
+const currentTaskVersionId = computed(() => {
+  const current = info.value?.annotateId
+  if (current) return current
+  const list = annotateVersions.value
+  return list.length ? (list[list.length - 1].id || '') : ''
+})
+const isCurrentTaskVersion = (item) => Boolean(item?.id) && item.id === currentTaskVersionId.value
+// 审核未通过时，悬浮标签展示本次驳回原因
+const versionRejectTip = (item) => {
+  if (versionStatusValue(item) !== 4) return ''
+  return `驳回原因：${info.value?.rejectReason || '管理员未填写驳回原因'}`
+}
 // 同步标注版本：兼容后端只返回次数、不返回明细的情况
 const syncAnnotateVersions = (record) => {
   const list = Array.isArray(record?.annotateVersions) ? record.annotateVersions : []

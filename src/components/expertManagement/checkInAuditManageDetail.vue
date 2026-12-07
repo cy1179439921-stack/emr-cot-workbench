@@ -395,7 +395,7 @@ onMounted(async () => {
   flex-direction: column;
   width: 100%;
   height: 100%;
-  background-color: var(--theme-bg)#f5f6f9;
+  background-color: var(--theme-bg, #f5f6f9);
 
   .pageHeader {
     display: flex;
@@ -691,7 +691,7 @@ onMounted(async () => {
   :deep(.previewContainer) {
     width: 204px;
     height: 125px;
-    background-color: var(--theme-bg)#f5f7fa;
+    background-color: var(--theme-bg, #f5f7fa);
   }
 
   &.align-left {

@@ -207,7 +207,7 @@ defineExpose({
   padding: 16px;
   border-top-left-radius: 4px;
   border-top-right-radius: 4px;
-  background-color: var(--theme-bg)#fafafa;
+  background-color: var(--theme-bg, #fafafa);
 }
 .chartContainer {
   width: 100%;

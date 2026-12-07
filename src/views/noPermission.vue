@@ -18,7 +18,7 @@ import noPermission from '@/assets/noPermission.png'
   flex: 1;
   box-sizing: border-box;
   padding: 16px;
-  background-color: var(--theme-bg)#f0f3f8;
+  background-color: var(--theme-bg, #f0f3f8);
 
   @include childrenCenter();
   .noPermission-content {
