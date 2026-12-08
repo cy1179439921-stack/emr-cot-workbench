@@ -15,11 +15,11 @@ const routes = [
     component: home,
     // redirect: '/medicalRecord/index',
     children: [
-      // 首页（原专家工作台）：放在菜单最上方，登录后默认进入
+      // 个人首页（原专家工作台）：放在菜单最上方，登录后默认进入
       {
         name: 'expertWorkbench',
         path: '/expertWorkbench',
-        title: '首页',
+        title: '个人首页',
         type: 0,
         icon: 'icon-shouye',
         component: () => import('../components/cot/expertWorkbench.vue')
