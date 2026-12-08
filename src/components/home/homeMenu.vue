@@ -628,7 +628,6 @@ const selectLi = async (value) => {
     const loginTarget = loginRouteByRole()
     sessionStorage.removeItem('cot-login-role')
     sessionStorage.removeItem('cot-onboard-landed')
-    sessionStorage.removeItem('cot-onboard-guide-shown')
     // const isAuthLogin = window.sessionStorage.getItem('isAuthLogin')
     // if (isAuthLogin) {
     //   router.push({
