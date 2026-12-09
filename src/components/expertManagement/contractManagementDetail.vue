@@ -68,13 +68,7 @@
                 </div>
               </div>
 
-              <div class="headerBtns">
-                <el-button
-                  class="btnDownload"
-                  type="primary"
-                  :loading="signLoading"
-                  v-if="(infoObj.contractStatus==='PENDING'||infoObj.contractStatus==='REJECTED'||infoObj.contractStatus==='EXPIRED')&&(!needCheckPermission || hadPermissionList.includes('发起劳务签署'))" @click="handleSign">发起劳务签署</el-button>
-              </div>
+              <div class="headerBtns"></div>
             </div>
 
             <!-- 基础字段 3列排版 -->
@@ -219,6 +213,12 @@
       </div>
     </div>
 
+    <!-- 底部固定操作栏：发起劳务签署，内容滚动时始终可见 -->
+    <footer v-if="canLaunchSign" class="signFooter">
+      <span class="footerHint">{{ footerHint }}</span>
+      <el-button class="btnDownload" type="primary" :loading="signLoading" @click="handleSign">发起劳务签署</el-button>
+    </footer>
+
     <!-- 编辑/添加劳务信息补充备注弹窗 -->
     <el-dialog
       title="添加劳务信息补充备注"
@@ -252,7 +252,7 @@
 
 <script setup>
 import commonGoBack from '@/components/common/commonGoBack.vue'
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getContractDetail, getContractPreview, getContractDownload, getNoteList, addNoteList, delNoteList, contractLaunch } from '@/api/api_expertManagement.js'
 import { useRoute } from 'vue-router'
@@ -296,6 +296,21 @@ const scrollTo = (href) => {
   })
 }
 const signLoading = ref(false)
+
+// 可发起签署：待发起 / 已驳回 / 已过期（与列表口径一致）
+// 注意：needCheckPermission / hadPermissionList 是 ref，脚本里要取 .value
+const canLaunchSign = computed(() =>
+  ['PENDING', 'REJECTED', 'EXPIRED'].includes(infoObj.value.contractStatus) &&
+  (!needCheckPermission.value || hadPermissionList.value.includes('发起劳务签署'))
+)
+const footerHint = computed(() => {
+  const tips = {
+    PENDING: '合同尚未发起签署，确认信息无误后可发起',
+    REJECTED: '专家已驳回，请核对信息后重新发起签署',
+    EXPIRED: '签署链接已过期，需重新发起签署'
+  }
+  return tips[infoObj.value.contractStatus] || ''
+})
 
 const handleSign = () => {
   if (signLoading.value) return
@@ -953,6 +968,30 @@ onMounted(() => {
   .el-form--label-top .el-form-item__label {
     margin: 0 0 10px 0 !important;
     font-weight: 500;
+  }
+}
+
+// 底部固定操作栏：始终贴在内容区底部，内容滚动不影响
+.signFooter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  padding: 12px 20px;
+  border-top: 1px solid #eef2fa;
+  background: var(--theme-card, #fff);
+  gap: 14px;
+
+  .footerHint {
+    margin-right: auto;
+    font-size: 12.5px;
+    color: #8b98b0;
+  }
+
+  .btnDownload {
+    min-width: 132px;
+    height: 36px;
   }
 }
 </style>

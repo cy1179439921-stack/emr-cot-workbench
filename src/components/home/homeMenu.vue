@@ -13,6 +13,18 @@
       <span class="tbPage">{{ platformShort }} / {{ pageTitle }}</span>
     </div>
 
+    <!-- 专家端一级导航：从左侧图标栏移到顶部 -->
+    <nav v-if="platformRole !== 'admin'" class="tbNav">
+      <button
+        v-for="item in expertTopNav"
+        :key="item.name"
+        type="button"
+        class="tbNavItem"
+        :class="{ 'is-active': route.name === item.name }"
+        @click="goTopNav(item)"
+      >{{ item.title }}</button>
+    </nav>
+
     <div class="tbRight">
       <div class="tbThemes">
         <button
@@ -96,7 +108,7 @@
       </el-popover>
     </div>
   </header>
-  <el-drawer class="homeDrawer" :class="{'is-collapse': isCollapse}" v-model="drawer" modal-class="drawer-box" :modal="false" :with-header="false" direction="ltr" :close-on-click-modal="false">
+  <el-drawer v-if="platformRole === 'admin'" class="homeDrawer" :class="{'is-collapse': isCollapse}" v-model="drawer" modal-class="drawer-box" :modal="false" :with-header="false" direction="ltr" :close-on-click-modal="false">
     <div :class="{
            homeMenu:true,
            darkTheme:(modeStore.mode==='dark'&&route.path==='/dataBoard'),
@@ -269,24 +281,18 @@ const menuList = computed(() => {
 const route = useRoute()
 const router = useRouter()
 
-// 专家端导航分组：工作区（个人首页 / 标注工作台 / 劳务结算）、个人中心（劳务签署）
-const EXPERT_NAV_GROUPS = [
-  { title: '工作区', names: ['expertWorkbench', 'medicalRecordProofreading', 'laborSettlement'] },
-  { title: '个人中心', names: ['laborSign'] }
-]
-const navGroups = computed(() => {
-  const items = (menuList.value || []).filter(item => !item.meta?.independent)
-  if (platformRole === 'admin') return [{ title: '', items }]
-  const groups = EXPERT_NAV_GROUPS.map(group => ({
-    title: group.title,
-    items: group.names.map(name => items.find(item => item.name === name)).filter(Boolean)
-  }))
-  // 未归入分组的一级菜单（如未入驻时的入驻审核）兜底放在后面，避免入口丢失
-  const used = new Set(groups.flatMap(group => group.items.map(item => item.name)))
-  const rest = items.filter(item => !used.has(item.name))
-  if (rest.length) groups.push({ title: '更多', items: rest })
-  return groups.filter(group => group.items.length)
-})
+// 侧栏只服务管理后台；专家端一级导航在顶部（见 expertTopNav）
+const navGroups = computed(() => [{ title: '', items: (menuList.value || []).filter(item => !item.meta?.independent) }])
+
+// 专家端顶部导航：个人首页 / 标注工作台 / 劳务结算（劳务签署已收进头像个人中心）
+const EXPERT_TOP_NAV = ['expertWorkbench', 'medicalRecordProofreading', 'laborSettlement']
+const expertTopNav = computed(() =>
+  EXPERT_TOP_NAV.map(name => (menuList.value || []).find(item => item.name === name)).filter(Boolean)
+)
+const goTopNav = (item) => {
+  if (route.name === item.name) return
+  router.push({ name: item.name })
+}
 const userStore = useUserStore()
 const menuFoldLogo = ref(userStore.platInfo.menuFoldLogo || projectLogo)
 const darkMenuFoldLogo = ref(userStore.platInfo.darkMenuFoldLogo || projectLogo)
@@ -559,6 +565,8 @@ const userOperationList = computed(() => {
   if (currentPlatformRole() !== 'admin') {
     // 已通过审核看申请表（新标签页），未通过则是去填写/继续申请
     list.push(isOnboardingApproved() ? { name: '入驻申请表', value: 2 } : { name: '入驻申请', value: 3 })
+    // 劳务签署从一级导航移到头像的个人中心列表里
+    list.push({ name: '劳务签署', value: 4 })
   }
   list.push({ name: '个人中心', value: 0 }, { name: '退出登录', value: 1 })
   return list
@@ -664,6 +672,8 @@ const selectLi = async (value) => {
     // }
 
     medicalStore.clearmedicalList()
+  } else if (value === 4) {
+    if (route.name !== 'laborSign') router.push({ name: 'laborSign' })
   } else if (value === 0) {
     profileDialogVisible.value = true
   }
@@ -1476,6 +1486,45 @@ const submitForm = async(formEl) => {
   color: var(--theme-text-3);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// 专家端顶部一级导航
+.tbNav {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 12px;
+  gap: 4px;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tbNavItem {
+    flex: none;
+    padding: 7px 15px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 13.5px;
+    color: var(--theme-text-2);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s, color 0.2s;
+
+    &:hover {
+      background: rgba(54, 112, 248, 0.06);
+      color: var(--theme-primary);
+    }
+
+    &.is-active {
+      background: rgba(54, 112, 248, 0.1);
+      font-weight: 600;
+      color: var(--theme-primary);
+    }
+  }
 }
 
 .tbRight {

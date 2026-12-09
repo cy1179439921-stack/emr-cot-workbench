@@ -295,7 +295,7 @@ export default { name: 'LaborSign' }
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import EmptyState from '@/components/common/emptyState.vue'
 import commonPreview from '@/components/common/commonPreview.vue'
 import {
@@ -305,6 +305,7 @@ import {
 } from '@/api/api_cot'
 import { getPagePermission } from '@/hooks/permissionHooks'
 import { LABOR_SIGN_RECORD } from '@/mock/demoModules'
+import { getContractStatus, setContractStatus, getContractStatusText } from '@/utils/laborContract'
 import { withTimeout } from '@/utils/requestFallback'
 const { needCheckPermission, hadPermissionList } = getPagePermission('/laborSign')
 
@@ -513,16 +514,24 @@ function applyRecord(data) {
   })
 }
 
+// 演示环境：合同状态按账号本地保存（zhuanjia 已签署 / qianshu 已发起待签署），
+// 真实后端返回时以接口为准，这里只在 mock 登录下覆盖
+function withDemoContractStatus(data) {
+  if (localStorage.getItem('mockLogin') !== 'true' || !data) return data
+  const status = getContractStatus()
+  return { ...data, contractStatus: status, contractStatusDesc: getContractStatusText(status) }
+}
+
 async function fetchStatus(showLoading = true) {
   if (showLoading) loading.value = true
   try {
     const res = await withTimeout(getLaborSignStatus())
     // 接口拿不到数据（无后端 / 超时）：回落到演示记录，保持「查看页」
     const data = res && res.code === 10000 && res.data ? res.data : LABOR_SIGN_RECORD
-    if (data) applyRecord(data)
+    if (data) applyRecord(withDemoContractStatus(data))
   } catch {
     // 请求异常（网络/超时等）：用演示记录保持「查看页」，不回退编辑页
-    if (LABOR_SIGN_RECORD) applyRecord(LABOR_SIGN_RECORD)
+    if (LABOR_SIGN_RECORD) applyRecord(withDemoContractStatus(LABOR_SIGN_RECORD))
   } finally {
     loading.value = false
   }
@@ -615,14 +624,26 @@ function viewAgreement() {
   window.open(url, '_blank')
 }
 
-// 签署按钮：跳转外部签署链接（路由跳转处理）
+// 签署按钮：跳转外部签署链接；演示环境没有外链时，确认后直接把状态置为已签署
 function openSign() {
   const url = record.value.signUrl
-  if (!url) {
+  if (url) {
+    window.open(url, '_blank')
+    return
+  }
+  if (localStorage.getItem('mockLogin') !== 'true') {
     ElMessage.warning('签署链接暂时没取到，请稍后重试')
     return
   }
-  window.open(url, '_blank')
+  ElMessageBox.confirm('演示环境：确认已完成线上劳务协议签署？签署后即可开始标注。', '签署确认', {
+    confirmButtonText: '确认已签署',
+    cancelButtonText: '再想想',
+    type: 'warning'
+  }).then(() => {
+    setContractStatus('SIGNED')
+    ElMessage.success('签署完成，可以开始标注了')
+    fetchStatus(false)
+  }).catch(() => {})
 }
 
 async function confirmReject() {

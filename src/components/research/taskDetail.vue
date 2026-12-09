@@ -44,10 +44,27 @@
     <!-- 标注列表：直接展示标注维度数据（不再套一层文件列表） -->
     <div class="record-section">
       <div class="record-section-title">
-        <span>标注列表</span>
-        <em class="record-count">{{ rows.length }} 条标注记录</em>
+        <span>标注列表<em class="record-count">{{ filteredRows.length }} 条标注记录</em></span>
+        <div class="record-tools">
+          <el-select
+            v-model="statusFilter"
+            class="statusFilter"
+            multiple
+            collapse-tags
+            collapse-tags-tooltip
+            clearable
+            placeholder="全部标注状态"
+          >
+            <el-option
+              v-for="item in ANNOTATE_STATUS_OPTIONS"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </div>
       </div>
-      <commonTable class="singleTable annotateTable" :data="rows">
+      <commonTable class="singleTable annotateTable" :data="filteredRows">
         <el-table-column prop="annotateId" label="标注编号" :min-width="echartsToPx(280)">
           <template #default="{ row }">{{ row.annotateId || '-' }}</template>
         </el-table-column>
@@ -64,8 +81,8 @@
         <el-table-column label="操作" :width="echartsToPx(140)" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="viewRecord(row)">查看</el-button>
-            <!-- 从任务列表「审核」进入时，待审核的标注可直接审核 -->
-            <el-button v-if="isAuditEntry && row.annotateStatus === 3" type="primary" link @click="goAudit(row)">审核</el-button>
+            <!-- 标注状态为「审核中」的标注，直接在行内提供审核入口 -->
+            <el-button v-if="row.annotateStatus === 3" type="warning" link @click="goAudit(row)">审核</el-button>
           </template>
         </el-table-column>
       </commonTable>
@@ -74,12 +91,12 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight } from '@element-plus/icons-vue'
 import commonTable from '@/components/common/commonTable.vue'
 import { echartsToPx } from '@/utils/utils.js'
-import { getDemoRecords, ANNOTATE_STATUS_LABEL, ANNOTATE_STATUS_TAG, toVersionAnnotateStatus, computeTaskStatus } from '@/mock/proofreadDemo'
+import { getDemoRecords, ANNOTATE_STATUS_LABEL, ANNOTATE_STATUS_TAG, ANNOTATE_STATUS_OPTIONS, toVersionAnnotateStatus, computeTaskStatus } from '@/mock/proofreadDemo'
 import { withCotIdsList } from '@/mock/projectDemo'
 
 const route = useRoute()
@@ -123,6 +140,13 @@ const rows = computed(() => records.value.flatMap((record) => {
   }))
 }))
 
+// 标注状态筛选：为空时展示全部
+const statusFilter = ref([])
+const filteredRows = computed(() => {
+  if (!statusFilter.value.length) return rows.value
+  return rows.value.filter(row => statusFilter.value.includes(row.annotateStatus))
+})
+
 const viewRecord = (row) => {
   router.push({
     name: 'viewProofreadMedical',
@@ -157,9 +181,6 @@ const TASK_STATUS_OPTIONS = [
   { value: 0, label: '进行中', type: 'primary' },
   { value: 1, label: '已完成', type: 'success' }
 ]
-
-// 是否从任务列表的「审核」进入
-const isAuditEntry = computed(() => route.query.audit === '1')
 
 const taskType = computed(() => {
   const queryStatus = Number(route.query.taskStatus)
@@ -202,7 +223,8 @@ const goBack = () => {
 
   .record-section-title {
     display: flex;
-    align-items: baseline;
+    align-items: center;
+    justify-content: space-between;
     padding: 12px 16px;
     border-bottom: 1px solid var(--theme-border);
     gap: 10px;
@@ -214,9 +236,21 @@ const goBack = () => {
     }
 
     .record-count {
+      margin-left: 8px;
       font-style: normal;
+      font-weight: 400;
       font-size: 12px;
       color: var(--theme-text-3);
+    }
+
+    .record-tools {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .statusFilter {
+        width: 260px;
+      }
     }
   }
 

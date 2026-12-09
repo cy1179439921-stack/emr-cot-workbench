@@ -1,7 +1,7 @@
 <template>
   <div :class="{home:true,darkTheme:(modeStore.mode==='dark'&&route.path==='/dataBoard')}" v-loading="loadingFlag" element-loading-text="分析中，请稍候...">
     <homeMenu v-if="showMenu"/>
-    <div class="mainRouter" v-if="showMenu">
+    <div class="mainRouter" v-if="showMenu" :class="{ 'no-side': !isAdminLayout }">
       <!-- <homeHeader /> -->
       <div class="homeView" v-if="isPermission">
         <div class="homeView-content">
@@ -21,6 +21,29 @@
       </div>
       <noPermission v-else></noPermission>
     </div>
+
+    <!-- 劳务签署提醒：每次登录判断合同状态，未签署时提示一次 -->
+    <el-dialog
+      v-model="contractDialogVisible"
+      class="contractSignDialog"
+      width="430px"
+      :close-on-click-modal="false"
+      append-to-body
+    >
+      <div class="csBody">
+        <span class="csIcon"><i class="iconfont icon-laowuhetongguanli"></i></span>
+        <h3 class="csTitle">还需要完成劳务签署</h3>
+        <p class="csText">
+          当前劳务合同签署状态为<span class="csStatus">{{ contractStatusText }}</span>，请前往个人中心完成签署后再开始标注。
+        </p>
+      </div>
+      <template #footer>
+        <span class="csFooter">
+          <el-button @click="closeContractDialog">稍后再说</el-button>
+          <el-button type="primary" @click="goContractSign">前往签署</el-button>
+        </span>
+      </template>
+    </el-dialog>
 
   </div>
 </template>
@@ -48,6 +71,7 @@ import { currentPlatformRole, loginRouteByRole, resolvePlatform } from '@/utils/
 // 布局挂载时读一次系统配置：其一刷新标注时段等配置，其二把本端配置补写进 cookie，
 // 让另一个端口（8080 专家端 / 8081 管理后台）也能读到同一份配置
 import { getSystemConfig } from '@/utils/systemConfig'
+import { contractPromptShown, markContractPromptShown, isContractSigned, getContractStatusText } from '@/utils/laborContract'
 import _ from 'lodash'
 // import { useTobeDoneStore } from '@/store/tobeDoneStore'
 const medicalStore = useMedicalStore()
@@ -150,6 +174,30 @@ const toGetUserMenu = async () => {
     }
   }
 }
+// ===== 劳务签署提醒 =====
+// 每次登录判断一次合同状态：未签署时提示去个人中心完成签署，同一登录会话只提示一次
+// 专家端一级导航已移到顶部，内容区不再预留左侧图标栏宽度；管理后台仍用侧栏
+const isAdminLayout = computed(() => currentPlatformRole() === 'admin')
+
+const contractDialogVisible = ref(false)
+const contractStatusText = ref('')
+const maybePromptContract = () => {
+  // 管理后台不涉及签署；未入驻账号先走入驻流程
+  if (currentPlatformRole() === 'admin') return
+  if (onboardingState.status !== ONBOARDING_STATUS.APPROVED) return
+  if (contractPromptShown.value || isContractSigned()) return
+  contractStatusText.value = getContractStatusText()
+  markContractPromptShown()
+  contractDialogVisible.value = true
+}
+const closeContractDialog = () => {
+  contractDialogVisible.value = false
+}
+const goContractSign = () => {
+  contractDialogVisible.value = false
+  router.push({ name: 'laborSign' })
+}
+
 onMounted(() => {
   // 读一次配置，顺带把配置镜像写进 cookie，保证两端（8080/8081）配置一致
   getSystemConfig()
@@ -162,6 +210,8 @@ onMounted(() => {
   // if (userStore.loadingInstance) {
   //   userStore.loadingInstance.close()
   // }
+  // 劳务签署：未签署时提示一次（等菜单与内容渲染完再弹）
+  setTimeout(maybePromptContract, 600)
 })
 // const toGetSysDictionaryByType = async () => {
 //   // const res = await getSysDictionaryByType({
@@ -343,6 +393,11 @@ if (token) {
     // 侧栏收起为 72px 图标条（悬浮），内容预留该宽度；展开时抽屉覆盖内容，不挤压布局
     margin-left: 72px;
     min-width: 0;
+
+    // 专家端：导航在顶部，内容区通栏
+    &.no-side {
+      margin-left: 0;
+    }
     .homeView {
       display: flex;
       flex: 1;
@@ -360,5 +415,57 @@ if (token) {
       }
     }
   }
+}
+
+// ===== 劳务签署提醒弹窗 =====
+.contractSignDialog {
+  :deep(.el-dialog__body) {
+    padding: 8px 20px 4px;
+  }
+}
+
+.csBody {
+  text-align: center;
+
+  .csIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: #fff7ea;
+    color: #e08a1e;
+
+    .iconfont {
+      font-size: 24px;
+    }
+  }
+
+  .csTitle {
+    margin: 14px 0 8px;
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--theme-text, #1f2a44);
+  }
+
+  .csText {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 22px;
+    color: var(--theme-text-2, #5b6b85);
+
+    .csStatus {
+      margin: 0 3px;
+      font-weight: 600;
+      color: #e08a1e;
+    }
+  }
+}
+
+.csFooter {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
 }
 </style>

@@ -12,6 +12,9 @@
           <el-form-item label="文件状态" class="form-query-select">
             <commonMultipleSelect v-model="searchInfo.proofreadStatusList" :options="statusOption" placeholder="请选择一项"/>
           </el-form-item>
+          <el-form-item label="标注状态" class="form-query-select">
+            <commonMultipleSelect v-model="searchInfo.annotateStatusList" :options="annotateStatusOption" placeholder="请选择一项"/>
+          </el-form-item>
           <el-form-item label="医院-科室" class="form-query-select">
             <el-cascader
               v-model="searchInfo.department"
@@ -215,9 +218,10 @@
       </div>
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="handleStep(-1)" v-if="step>1&&step!==3">上一步</el-button>
-          <el-button type="primary" v-if="step!==3" @click="handleStep(1)">下一步</el-button>
-          <el-button v-if="step===3" type="primary" @click="handleCloseAssignmentLabels">完 成</el-button>
+          <!-- 第一步：选标注人并确认分配；第二步只展示分配结果 -->
+          <el-button v-if="step === 1" @click="handleCloseAssignmentLabels">取 消</el-button>
+          <el-button type="primary" v-if="step === 1" @click="handleStep(1)">确认分配</el-button>
+          <el-button v-if="step === 2" type="primary" @click="handleCloseAssignmentLabels">完 成</el-button>
         </span>
       </template>
     </el-dialog>
@@ -247,7 +251,7 @@ import { echartsToPx } from '@/utils/utils.js'
 import warningPng from '@/assets/warningPng.png'
 import { getProjectRecords, withCotIdsList } from '@/mock/projectDemo'
 import { emitter } from '@/utils/bus'
-import { getDemoRecords, getDemoAllRecords, DEMO_USER_OPTIONS, FILE_DISPLAY_STATUS_OPTIONS, toFileDisplayStatus, toReviewStatus, ANNOTATE_STATUS_LABEL, ANNOTATE_STATUS_DOT, toVersionAnnotateStatus } from '@/mock/proofreadDemo'
+import { getDemoRecords, getDemoAllRecords, DEMO_USER_OPTIONS, FILE_DISPLAY_STATUS_OPTIONS, toFileDisplayStatus, toReviewStatus, toAnnotateStatus, ANNOTATE_STATUS_OPTIONS, ANNOTATE_STATUS_LABEL, ANNOTATE_STATUS_DOT, toVersionAnnotateStatus } from '@/mock/proofreadDemo'
 import { loadCotExportRecords } from '@/mock/cotExportData'
 const medicalRecordListStore = useMedicalRecordListStore()
 const medicalStore = useMedicalStore()
@@ -305,6 +309,8 @@ const searchInfo = ref({})
 const total = ref(0)
 const ruleFormRef = ref()
 const statusOption = FILE_DISPLAY_STATUS_OPTIONS
+// 标注状态筛选：五态（与列表、详情口径一致）
+const annotateStatusOption = ANNOTATE_STATUS_OPTIONS
 const getStatusConfig = (status) => statusOption.find(item => item.value === toFileDisplayStatus(status))
 const getReviewStatusValue = (row) => row.reviewStatus ?? toReviewStatus(row.proofreadStatus)
 // 删除条件：文件状态为待校对且审核状态为"-" 或 文件状态为待复核且审核状态为"审核通过"
@@ -340,7 +346,8 @@ const creatorGroupOptions = ref([])
 const resetParams = () => {
   searchInfo.value = {
     id: '',
-    proofreadStatusList: []
+    proofreadStatusList: [],
+    annotateStatusList: []
   }
   currentPage.value = 1
   getListData()
@@ -389,6 +396,7 @@ const getListData = async() => {
     tableData.value = withCotIdsList(baseRecords)
       .filter(item => !params.id || String(item.fileId || item.id).toLowerCase().includes(String(params.id).toLowerCase()))
       .filter(item => !params.proofreadStatusList?.length || params.proofreadStatusList.includes(toFileDisplayStatus(item.proofreadStatus)))
+      .filter(item => !params.annotateStatusList?.length || params.annotateStatusList.includes(toAnnotateStatus(item.proofreadStatus)))
       .filter(item => !startDate || item.createTime.slice(0, 10) >= startDate)
       .filter(item => !endDate || item.createTime.slice(0, 10) <= endDate)
     total.value = tableData.value.length
@@ -675,25 +683,10 @@ const handleCloseAssignmentLabels = () => {
 }
 const step = ref(1)
 const assignmentLabelsDom = ref()
-const handleStep = async(val) => {
-  if (step.value === 1) {
-    const isPass = await assignmentLabelsDom.value.verificationFn()
-    if (isPass) {
-      step.value += val
-    } else {
-      ElMessage.error('当前条件没有匹配到数据，换个条件试试')
-    }
-  } else if (step.value === 2) {
-    if (val === 1) {
-      const isPass = await assignmentLabelsDom.value.verificationFn()
-      if (isPass) {
-        step.value = 3
-        console.log('通过')
-      }
-    } else {
-      step.value += val
-    }
-  }
+const handleStep = async() => {
+  // 只有两步：选人（校验+保存）→ 分配结果
+  const isPass = await assignmentLabelsDom.value?.verificationFn()
+  if (isPass) step.value = 2
 }
 const isShowResetDialog = ref(false)
 const handleResetDialog = () => {

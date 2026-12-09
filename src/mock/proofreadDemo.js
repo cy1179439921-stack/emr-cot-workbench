@@ -297,6 +297,16 @@ export const DEMO_USER_OPTIONS = [
   { label: '管理员', value: '管理员' }
 ]
 
+// 可分配标注人：带医院与二级科室，供「分配标注」选择框展示与搜索
+export const DEMO_ANNOTATORS = [
+  { id: 'U1001', userName: '王医生', hospitalName: '枣庄市立医院', departmentName: '心内科' },
+  { id: 'U1002', userName: '李医生', hospitalName: '枣庄市立医院', departmentName: '神经内科' },
+  { id: 'U1003', userName: '赵医生', hospitalName: '枣庄市立医院', departmentName: '心内科' },
+  { id: 'U1004', userName: '孙医生', hospitalName: '滕州市中心人民医院', departmentName: '神经内科' },
+  { id: 'U1005', userName: '周医生', hospitalName: '滕州市中心人民医院', departmentName: '呼吸内科' },
+  { id: 'U1006', userName: '吴医生', hospitalName: '枣庄市中医医院', departmentName: '肾内科' }
+]
+
 export const getDemoTasks = (status) => DEMO_TASKS.filter(item => item.taskStatus === Number(status))
 export const getDemoTask = (id) => DEMO_TASKS.find(item => item.id === String(id)) || DEMO_TASKS[0]
 export const getDemoRecords = (id) => getDemoTask(id).records.map(item => ({ ...item }))

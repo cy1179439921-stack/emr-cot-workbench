@@ -186,6 +186,7 @@
 <script setup>
 import ReleaseNoticeBar from '@/components/home/releaseNoticeBar.vue'
 import { releaseNoticeVisible, resetReleaseNoticeClosed } from '@/utils/releaseNotice'
+import { resetContractPrompt } from '@/utils/laborContract'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import router from '@/router'
 import { ElMessage } from 'element-plus'
@@ -319,6 +320,7 @@ onMounted(() => {
 const DEMO_ACCOUNTS = [
   { account: 'admin', password: '123456', role: 'admin', desc: '管理后台 · 业务与审核' },
   { account: 'zhuanjia', password: '123456', role: 'expert', desc: '专家端 · 5 个模块' },
+  { account: 'qianshu', password: '123456', role: 'expert', desc: '专家端 · 合同待签署' },
   { account: 'guest', password: '123456', role: 'newbie', desc: '每次登录都需入驻申请' }
 ]
 
@@ -348,6 +350,8 @@ const doLogin = ({ account, role = 'newbie', displayName }) => {
   sessionStorage.removeItem('cot-onboard-landed')
   // 发版通知：上次登录手动关掉的，重新登录后再次展示
   resetReleaseNoticeClosed()
+  // 劳务签署提醒：每次登录重新判断并提示一次
+  resetContractPrompt()
   storeToken('mock-token-for-preview')
   localStorage.setItem('user_id', role === 'admin' ? 'mock-user-id' : `mock-user-${account}`)
   localStorage.setItem('account', account)
