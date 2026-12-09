@@ -7,8 +7,11 @@ import {
   buildFileId,
   buildAnnotateId,
   formatDatePart,
-  randomDigits,
-  stableDigits
+  randomCode,
+  stableCode,
+  PROJECT_RANDOM_LEN,
+  FILE_RANDOM_LEN,
+  ANNOTATE_RANDOM_LEN
 } from '@/utils/cotId'
 
 const STORAGE_KEY = 'cot-project-list'
@@ -31,7 +34,7 @@ export const PROJECT_STATUS_OPTIONS = [
 // 演示项目：通过 offset/count 从演示病历里切一段作为该项目的文件
 export const DEMO_PROJECTS = [
   {
-    projectId: '20261101384',
+    projectId: '20261101k7',
     annotateTimes: 4,
     name: '枣庄市立医院心血管内科标注项目',
     hospitalName: '枣庄市立医院',
@@ -42,7 +45,7 @@ export const DEMO_PROJECTS = [
     recordCount: 25
   },
   {
-    projectId: '20261105192',
+    projectId: '20261105m2',
     annotateTimes: 3,
     name: '滕州市中心人民医院神经内科标注项目',
     hospitalName: '滕州市中心人民医院',
@@ -53,7 +56,7 @@ export const DEMO_PROJECTS = [
     recordCount: 25
   },
   {
-    projectId: '20261112703',
+    projectId: '20261112c9',
     annotateTimes: 4,
     name: '枣庄市中医医院影像科标注项目',
     hospitalName: '枣庄市中医医院',
@@ -64,7 +67,7 @@ export const DEMO_PROJECTS = [
     recordCount: 25
   },
   {
-    projectId: '20261120162',
+    projectId: '20261120t4',
     annotateTimes: 2,
     name: '枣庄矿业集团中心医院急诊科标注项目',
     hospitalName: '枣庄矿业集团中心医院',
@@ -76,7 +79,7 @@ export const DEMO_PROJECTS = [
   },
   {
     // 只创建未导入病历：用于演示「未分配」
-    projectId: '20261128508',
+    projectId: '20261128b6',
     annotateTimes: 4,
     name: '枣庄市妇幼保健院妇产科标注项目',
     hospitalName: '枣庄市妇幼保健院',
@@ -88,8 +91,9 @@ export const DEMO_PROJECTS = [
   }
 ]
 
-// 历史编号迁移：新规则是 11 位纯数字，其它历史编号统一重算成新规则
-const isCurrentProjectId = (value) => /^\d{11}$/.test(String(value || ''))
+// 历史编号迁移：新规则是 8 位日期 + 2 位数字/小写字母（共 10 位）
+// 其它历史编号（含旧的 11 位纯数字）统一重算成新规则
+const isCurrentProjectId = (value) => /^\d{8}[0-9a-z]{2}$/.test(String(value || ''))
 const datePartOf = (value) => {
   const digits = String(value || '').slice(0, 10).replace(/\D/g, '')
   return digits.length === 8 ? digits : ''
@@ -105,10 +109,10 @@ const migrateLegacyIds = (list) => {
     if (isCurrentProjectId(item.projectId)) return item
     const datePart = datePartOf(item.createTime) || formatDatePart()
     let salt = 0
-    let id = buildProjectId(datePart, stableDigits(`${item.projectId}:${salt}`, 3))
+    let id = buildProjectId(datePart, stableCode(`${item.projectId}:${salt}`, PROJECT_RANDOM_LEN))
     while (used.has(id)) {
       salt += 1
-      id = buildProjectId(datePart, stableDigits(`${item.projectId}:${salt}`, 3))
+      id = buildProjectId(datePart, stableCode(`${item.projectId}:${salt}`, PROJECT_RANDOM_LEN))
     }
     used.add(id)
     return { ...item, projectId: id }
@@ -152,16 +156,23 @@ export const loadProjects = () => {
 
 export const getProject = (projectId) => loadProjects().find(item => item.projectId === projectId) || null
 
-// 项目编号：当天日期 + 3 位随机（见 utils/cotId.js）
-// 每天上限 1000 个，随机段只有 1 万种，所以生成后要和当日已有编号比对，撞了就重来
+// 项目编号：当天日期 + 2 位随机（数字/小写字母，见 utils/cotId.js）
+// 2 位随机只有 36×36=1296 种组合，每天新建量大时容易撞，
+// 生成后与当日已有编号比对，撞了重来；连续撞满仍冲突时用「已有序号」兜底保证唯一
 export const generateProjectId = () => {
   const datePart = formatDatePart()
   const used = new Set(loadProjects().map(item => String(item.projectId)))
-  for (let i = 0; i < 30; i += 1) {
-    const id = buildProjectId(datePart, randomDigits(3))
+  for (let i = 0; i < 60; i += 1) {
+    const id = buildProjectId(datePart, randomCode(PROJECT_RANDOM_LEN))
     if (!used.has(id)) return id
   }
-  return buildProjectId(datePart, stableDigits(`${datePart}:${used.size}:${Date.now()}`, 3))
+  let salt = 0
+  let id = buildProjectId(datePart, stableCode(`${datePart}:${used.size}:${Date.now()}`, PROJECT_RANDOM_LEN))
+  while (used.has(id)) {
+    salt += 1
+    id = buildProjectId(datePart, stableCode(`${datePart}:${used.size}:${Date.now()}:${salt}`, PROJECT_RANDOM_LEN))
+  }
+  return id
 }
 
 export const createProject = ({ name, hospitalName, departmentName, creator, annotateTimes = 4 }) => {
@@ -223,12 +234,12 @@ const withCotIdsByProject = (record, project, fileNo) => {
   if (!record) return record
   const no = fileNo || findFileNo(record.id)
   if (!project || !no) return record
-  // 文件 5 位随机（单项目最多 10 万份）、标注 2 位随机（单文件最多 100 次）
-  // 用「项目/病历/次序」做种子，保证刷新前后编号不变
-  const fileId = buildFileId(project.projectId, stableDigits(`${project.projectId}:${record.id}`, 6))
+  // 文件 5 位随机（数字/小写字母）、标注 2 位随机，用「项目/病历/次序」做种子，
+  // 保证刷新前后、列表与详情算出的编号一致
+  const fileId = buildFileId(project.projectId, stableCode(`${project.projectId}:${record.id}`, FILE_RANDOM_LEN))
   const annotateVersions = (record.annotateVersions || []).map((item, index) => ({
     ...item,
-    id: buildAnnotateId(fileId, stableDigits(`${fileId}:${index + 1}`, 2))
+    id: buildAnnotateId(fileId, stableCode(`${fileId}:${index + 1}`, ANNOTATE_RANDOM_LEN))
   }))
   return {
     ...record,

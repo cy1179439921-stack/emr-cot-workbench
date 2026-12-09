@@ -133,7 +133,7 @@ import {
   toAnnotateStatus
 } from '@/mock/proofreadDemo'
 import { withCotIdsList } from '@/mock/projectDemo'
-import { buildAnnotateId, stableDigits } from '@/utils/cotId'
+import { buildAnnotateId, stableCode, ANNOTATE_RANDOM_LEN } from '@/utils/cotId'
 const { needCheckPermission, hadPermissionList } = getPagePermission('/medicalRecordProofreading')
 
 // 查询条件（cotStatus 为空字符串表示全部）
@@ -210,7 +210,7 @@ const buildMockCotRecords = () => withCotIdsList(
   const annotateStatus = toAnnotateStatus(record.proofreadStatus)
   // 待标注还没有标注记录，按「首次标注」预分配编号，避免列表行没有任何标识
   const pendingAnnotateId = record.fileId
-    ? buildAnnotateId(record.fileId, stableDigits(`${record.fileId}:1`, 2))
+    ? buildAnnotateId(record.fileId, stableCode(`${record.fileId}:1`, ANNOTATE_RANDOM_LEN))
     : ''
   return {
     // recordId 保留原始值给详情页取数，fileId 才是展示用的文件编号
