@@ -2,8 +2,11 @@
   <div class="configManage">
     <div class="configInner">
       <div class="pageHead">
-        <h2 class="pageTitle">配置管理</h2>
-        <p class="pageDesc">统一设置校对流程的自动保存节奏、每日工作量上限与详情页广告位，保存后立即生效。</p>
+        <div class="pageHeadText">
+          <h2 class="pageTitle">配置管理</h2>
+          <p class="pageDesc">统一设置校对流程的自动保存节奏、每日工作量上限与详情页广告位，保存后立即生效。</p>
+        </div>
+        <span class="modeTag" :class="{ 'is-editing': isEditing }">{{ isEditing ? '编辑态' : '查看态' }}</span>
       </div>
       <!-- 发版通知：开启后两端顶部循环滚动展示 -->
       <section class="configCard releaseCard">
@@ -35,245 +38,252 @@
         </div>
       </section>
 
-      <section class="configCard">
-        <header class="cardHead">
-          <div class="cardHeadMain">
-            <h3 class="cardTitle">自动保存时间</h3>
-            <p class="cardDesc">按 N 阶段分别设置「最低保存时间」与自动保存的时间范围，共 5 个阶段，单位为秒（s）。最低保存时间需小于自动保存起始时间。</p>
-          </div>
-          <span class="cardTag">单位：s</span>
-        </header>
-        <div class="stepList">
-          <div class="stepRow" v-for="(stepItem, index) in PROOFREAD_STEPS" :key="stepItem.key">
-            <div class="stepInfo">
-              <span class="stepBadge">{{ stepItem.label }}</span>
-              <span class="stepName">{{ stepItem.name }}</span>
+      <div class="configForm" :class="{ 'is-view': !isEditing }">
+        <section class="configCard">
+          <header class="cardHead">
+            <div class="cardHeadMain">
+              <h3 class="cardTitle">自动保存时间</h3>
+              <p class="cardDesc">按 N 阶段分别设置「最低保存时间」与自动保存的时间范围，共 5 个阶段，单位为秒（s）。最低保存时间需小于自动保存起始时间。</p>
             </div>
-            <div class="stepInterval">
-              <span class="fieldLabel">最低保存</span>
-              <el-input-number
-                v-model="formData.autoSaveRanges[index].minInterval"
-                class="intervalInput"
-                :min="MIN_INTERVAL_MIN"
-                :max="MIN_INTERVAL_MAX"
-                :precision="0"
-                :controls="false"
-                placeholder="最低"
-              />
-              <span class="rangeUnit">s</span>
-            </div>
-            <div class="stepRange">
-              <span class="fieldLabel">自动保存范围</span>
-              <el-input-number
-                v-model="formData.autoSaveRanges[index].min"
-                class="numInput"
-                :min="AUTO_SAVE_MIN"
-                :max="AUTO_SAVE_MAX"
-                :precision="0"
-                :controls="false"
-                placeholder="起始"
-              />
-              <span class="rangeSplit">-</span>
-              <el-input-number
-                v-model="formData.autoSaveRanges[index].max"
-                class="numInput"
-                :min="AUTO_SAVE_MIN"
-                :max="AUTO_SAVE_MAX"
-                :precision="0"
-                :controls="false"
-                placeholder="结束"
-              />
-              <span class="rangeUnit">s</span>
-            </div>
-          </div>
-        </div>
-        <div class="cardTip">
-          <el-icon class="tipIcon"><InfoFilled /></el-icon>
-          <span>自动保存时间将在范围内随机生成。</span>
-        </div>
-      </section>
-
-      <section class="configCard">
-        <header class="cardHead">
-          <div class="cardHeadMain">
-            <h3 class="cardTitle">每日校对上限</h3>
-            <p class="cardDesc">限制每日可校对（提交）的病历份数，达到上限后当日不再派发新的校对任务。</p>
-          </div>
-        </header>
-        <div class="stepList single">
-          <div class="stepRow">
-            <div class="stepInfo">
-              <span class="stepName">每日可校对份数</span>
-            </div>
-            <div class="stepRange">
-              <el-input-number
-                v-model="formData.dailyProofreadLimit"
-                class="limitInput"
-                :min="DAILY_LIMIT_MIN"
-                :max="DAILY_LIMIT_MAX"
-                :precision="0"
-                :controls="false"
-                placeholder="请填写内容"
-              />
-              <span class="rangeUnit">份 / 天</span>
-            </div>
-          </div>
-        </div>
-        <div class="cardTip">
-          <el-icon class="tipIcon"><InfoFilled /></el-icon>
-          <span>请填写 0-1000 的正整数，填写 0 表示不限制每日校对份数。</span>
-        </div>
-      </section>
-
-      <section class="configCard">
-        <header class="cardHead">
-          <div class="cardHeadMain">
-            <h3 class="cardTitle">广告配置</h3>
-            <p class="cardDesc">
-              控制校对详情页右上角广告位是否展示。每条广告由一张图片和一个跳转链接组成，展示时从中随机取一条；最多可添加 {{ AD_SLOT_COUNT }} 条，至少保留 1 条。
-            </p>
-          </div>
-          <div class="adSwitch">
-            <span class="switchLabel">展示广告</span>
-            <el-switch v-model="formData.adEnabled" />
-          </div>
-        </header>
-        <div class="adPanel" :class="{ 'is-off': !formData.adEnabled }">
-          <div class="adRow" v-for="(ad, index) in formData.ads" :key="index">
-            <span class="adIndex">{{ index + 1 }}</span>
-            <div class="adThumb" :class="{ 'is-empty': !ad.image }" @click="chooseAdImage(index)">
-              <img v-if="ad.image" class="adThumbImg" :src="ad.image" alt="广告图片" />
-              <div v-else class="adThumbEmpty">
-                <el-icon class="thumbIcon"><Plus /></el-icon>
-                <span>上传图片</span>
+            <span class="cardTag">单位：s</span>
+          </header>
+          <div class="stepList">
+            <div class="stepRow" v-for="(stepItem, index) in PROOFREAD_STEPS" :key="stepItem.key">
+              <div class="stepInfo">
+                <span class="stepBadge">{{ stepItem.label }}</span>
+                <span class="stepName">{{ stepItem.name }}</span>
               </div>
-              <span v-if="ad.image" class="adThumbMask">更换</span>
-            </div>
-            <el-input
-              v-model="ad.link"
-              class="adLinkInput"
-              :disabled="!formData.adEnabled"
-              placeholder="请填写跳转链接，如 https://example.com"
-              clearable
-            />
-            <el-button
-              class="adClear"
-              text
-              :disabled="!formData.adEnabled || (!ad.image && !ad.link)"
-              @click="clearAd(index)"
-            >
-              清空
-            </el-button>
-            <el-button
-              class="adDelete"
-              text
-              :disabled="!formData.adEnabled || formData.ads.length <= AD_MIN_COUNT"
-              @click="removeAd(index)"
-            >
-              删除
-            </el-button>
-          </div>
-          <div class="adAddRow">
-            <el-button
-              class="adAddBtn"
-              :disabled="!formData.adEnabled || formData.ads.length >= AD_SLOT_COUNT"
-              @click="addAd"
-            >
-              <el-icon><Plus /></el-icon>
-              添加广告（{{ formData.ads.length }} / {{ AD_SLOT_COUNT }}）
-            </el-button>
-            <span v-if="formData.ads.length >= AD_SLOT_COUNT" class="adAddTip">已达到上限，删除一条后可继续添加</span>
-            <span v-else-if="formData.ads.length <= AD_MIN_COUNT" class="adAddTip">至少保留 1 条广告</span>
-          </div>
-          <input
-            ref="adFileInput"
-            class="adFileInput"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            @change="onAdFileChange"
-          />
-        </div>
-        <div class="cardTip">
-          <el-icon class="tipIcon"><InfoFilled /></el-icon>
-          <span>图片建议使用横版（约 8:3），单张不超过 {{ AD_IMAGE_MAX_MB }}MB，保存时会自动压缩；链接需以 http:// 或 https:// 开头。</span>
-        </div>
-      </section>
-
-      <section class="configCard">
-        <header class="cardHead">
-          <div class="cardHeadMain">
-            <h3 class="cardTitle">标注时间范围</h3>
-            <p class="cardDesc">
-              控制专家可以在什么时间段进入标注。按工作日与非工作日分别配置，24 小时制，每种最多配置 {{ ANNOTATE_MAX_RANGES }} 个时间段，例如工作日 17:00-21:00。
-            </p>
-          </div>
-          <div class="adSwitch">
-            <span class="switchLabel">启用限制</span>
-            <el-switch v-model="formData.annotateTimeEnabled" />
-          </div>
-        </header>
-        <div class="timePanel" :class="{ 'is-off': !formData.annotateTimeEnabled }">
-          <div
-            v-for="dayType in ANNOTATE_DAY_TYPES"
-            :key="dayType.key"
-            class="timeBlock"
-          >
-            <div class="timeBlockHead">
-              <div class="timeBlockTitle">
-                <span class="timeBadge">{{ dayType.label }}</span>
-                <span class="timeDesc">{{ dayType.desc }}</span>
+              <div class="stepInterval">
+                <span class="fieldLabel">最低保存</span>
+                <el-input-number
+                  v-model="formData.autoSaveRanges[index].minInterval"
+                  class="intervalInput"
+                  :min="MIN_INTERVAL_MIN"
+                  :max="MIN_INTERVAL_MAX"
+                  :precision="0"
+                  :controls="false"
+                  placeholder="最低"
+                />
+                <span class="rangeUnit">s</span>
               </div>
+              <div class="stepRange">
+                <span class="fieldLabel">自动保存范围</span>
+                <el-input-number
+                  v-model="formData.autoSaveRanges[index].min"
+                  class="numInput"
+                  :min="AUTO_SAVE_MIN"
+                  :max="AUTO_SAVE_MAX"
+                  :precision="0"
+                  :controls="false"
+                  placeholder="起始"
+                />
+                <span class="rangeSplit">-</span>
+                <el-input-number
+                  v-model="formData.autoSaveRanges[index].max"
+                  class="numInput"
+                  :min="AUTO_SAVE_MIN"
+                  :max="AUTO_SAVE_MAX"
+                  :precision="0"
+                  :controls="false"
+                  placeholder="结束"
+                />
+                <span class="rangeUnit">s</span>
+              </div>
+            </div>
+          </div>
+          <div class="cardTip">
+            <el-icon class="tipIcon"><InfoFilled /></el-icon>
+            <span>自动保存时间将在范围内随机生成。</span>
+          </div>
+        </section>
+
+        <section class="configCard">
+          <header class="cardHead">
+            <div class="cardHeadMain">
+              <h3 class="cardTitle">每日校对上限</h3>
+              <p class="cardDesc">限制每日可校对（提交）的病历份数，达到上限后当日不再派发新的校对任务。</p>
+            </div>
+          </header>
+          <div class="stepList single">
+            <div class="stepRow">
+              <div class="stepInfo">
+                <span class="stepName">每日可校对份数</span>
+              </div>
+              <div class="stepRange">
+                <el-input-number
+                  v-model="formData.dailyProofreadLimit"
+                  class="limitInput"
+                  :min="DAILY_LIMIT_MIN"
+                  :max="DAILY_LIMIT_MAX"
+                  :precision="0"
+                  :controls="false"
+                  placeholder="请填写内容"
+                />
+                <span class="rangeUnit">份 / 天</span>
+              </div>
+            </div>
+          </div>
+          <div class="cardTip">
+            <el-icon class="tipIcon"><InfoFilled /></el-icon>
+            <span>请填写 0-1000 的正整数，填写 0 表示不限制每日校对份数。</span>
+          </div>
+        </section>
+
+        <section class="configCard">
+          <header class="cardHead">
+            <div class="cardHeadMain">
+              <h3 class="cardTitle">广告配置</h3>
+              <p class="cardDesc">
+                控制校对详情页右上角广告位是否展示。每条广告由一张图片和一个跳转链接组成，展示时从中随机取一条；最多可添加 {{ AD_SLOT_COUNT }} 条，至少保留 1 条。
+              </p>
+            </div>
+            <div class="adSwitch">
+              <span class="switchLabel">展示广告</span>
+              <el-switch v-model="formData.adEnabled" />
+            </div>
+          </header>
+          <div class="adPanel" :class="{ 'is-off': !formData.adEnabled }">
+            <div class="adRow" v-for="(ad, index) in formData.ads" :key="index">
+              <span class="adIndex">{{ index + 1 }}</span>
+              <div class="adThumb" :class="{ 'is-empty': !ad.image }" @click="chooseAdImage(index)">
+                <img v-if="ad.image" class="adThumbImg" :src="ad.image" alt="广告图片" />
+                <div v-else class="adThumbEmpty">
+                  <el-icon class="thumbIcon"><Plus /></el-icon>
+                  <span>上传图片</span>
+                </div>
+                <span v-if="ad.image" class="adThumbMask">更换</span>
+              </div>
+              <el-input
+                v-model="ad.link"
+                class="adLinkInput"
+                :disabled="!formData.adEnabled"
+                placeholder="请填写跳转链接，如 https://example.com"
+                clearable
+              />
               <el-button
-                class="timeAddBtn"
+                class="adClear"
                 text
-                :disabled="!formData.annotateTimeEnabled || formData.annotateTime[dayType.key].length >= ANNOTATE_MAX_RANGES"
-                @click="addTimeRange(dayType.key)"
+                :disabled="!formData.adEnabled || (!ad.image && !ad.link)"
+                @click="clearAd(index)"
               >
-                <el-icon><Plus /></el-icon>
-                添加时间段
+                清空
               </el-button>
-            </div>
-            <div
-              v-for="(range, index) in formData.annotateTime[dayType.key]"
-              :key="index"
-              class="timeRow"
-            >
-              <span class="timeRowIndex">时段 {{ index + 1 }}</span>
-              <el-time-picker
-                v-model="formData.annotateTime[dayType.key][index]"
-                class="timePicker"
-                is-range
-                format="HH:mm"
-                value-format="HH:mm"
-                range-separator="-"
-                start-placeholder="开始时间"
-                end-placeholder="结束时间"
-                :disabled="!formData.annotateTimeEnabled"
-                :clearable="false"
-              />
               <el-button
-                class="timeDelete"
+                class="adDelete"
                 text
-                :disabled="!formData.annotateTimeEnabled"
-                @click="removeTimeRange(dayType.key, index)"
+                :disabled="!formData.adEnabled || formData.ads.length <= AD_MIN_COUNT"
+                @click="removeAd(index)"
               >
                 删除
               </el-button>
             </div>
-            <div v-if="!formData.annotateTime[dayType.key].length" class="timeEmpty">
-              暂未设置，点击右上角「添加时间段」补充
+            <div class="adAddRow">
+              <el-button
+                class="adAddBtn"
+                :disabled="!formData.adEnabled || formData.ads.length >= AD_SLOT_COUNT"
+                @click="addAd"
+              >
+                <el-icon><Plus /></el-icon>
+                添加广告（{{ formData.ads.length }} / {{ AD_SLOT_COUNT }}）
+              </el-button>
+              <span v-if="formData.ads.length >= AD_SLOT_COUNT" class="adAddTip">已达到上限，删除一条后可继续添加</span>
+              <span v-else-if="formData.ads.length <= AD_MIN_COUNT" class="adAddTip">至少保留 1 条广告</span>
+            </div>
+            <input
+              ref="adFileInput"
+              class="adFileInput"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              @change="onAdFileChange"
+            />
+          </div>
+          <div class="cardTip">
+            <el-icon class="tipIcon"><InfoFilled /></el-icon>
+            <span>图片建议使用横版（约 8:3），单张不超过 {{ AD_IMAGE_MAX_MB }}MB，保存时会自动压缩；链接需以 http:// 或 https:// 开头。</span>
+          </div>
+        </section>
+
+        <section class="configCard">
+          <header class="cardHead">
+            <div class="cardHeadMain">
+              <h3 class="cardTitle">标注时间范围</h3>
+              <p class="cardDesc">
+                控制专家可以在什么时间段进入标注。按工作日与非工作日分别配置，24 小时制，每种最多配置 {{ ANNOTATE_MAX_RANGES }} 个时间段，例如工作日 17:00-21:00。
+              </p>
+            </div>
+            <div class="adSwitch">
+              <span class="switchLabel">启用限制</span>
+              <el-switch v-model="formData.annotateTimeEnabled" />
+            </div>
+          </header>
+          <div class="timePanel" :class="{ 'is-off': !formData.annotateTimeEnabled }">
+            <div
+              v-for="dayType in ANNOTATE_DAY_TYPES"
+              :key="dayType.key"
+              class="timeBlock"
+            >
+              <div class="timeBlockHead">
+                <div class="timeBlockTitle">
+                  <span class="timeBadge">{{ dayType.label }}</span>
+                  <span class="timeDesc">{{ dayType.desc }}</span>
+                </div>
+                <el-button
+                  class="timeAddBtn"
+                  text
+                  :disabled="!formData.annotateTimeEnabled || formData.annotateTime[dayType.key].length >= ANNOTATE_MAX_RANGES"
+                  @click="addTimeRange(dayType.key)"
+                >
+                  <el-icon><Plus /></el-icon>
+                  添加时间段
+                </el-button>
+              </div>
+              <div
+                v-for="(range, index) in formData.annotateTime[dayType.key]"
+                :key="index"
+                class="timeRow"
+              >
+                <span class="timeRowIndex">时段 {{ index + 1 }}</span>
+                <el-time-picker
+                  v-model="formData.annotateTime[dayType.key][index]"
+                  class="timePicker"
+                  is-range
+                  format="HH:mm"
+                  value-format="HH:mm"
+                  range-separator="-"
+                  start-placeholder="开始时间"
+                  end-placeholder="结束时间"
+                  :disabled="!formData.annotateTimeEnabled"
+                  :clearable="false"
+                />
+                <el-button
+                  class="timeDelete"
+                  text
+                  :disabled="!formData.annotateTimeEnabled"
+                  @click="removeTimeRange(dayType.key, index)"
+                >
+                  删除
+                </el-button>
+              </div>
+              <div v-if="!formData.annotateTime[dayType.key].length" class="timeEmpty">
+                暂未设置，点击右上角「添加时间段」补充
+              </div>
             </div>
           </div>
-        </div>
-        <div class="cardTip">
-          <el-icon class="tipIcon"><InfoFilled /></el-icon>
-          <span>关闭开关后不限制标注时间；开启时工作日至少保留 1 个时间段，开始时间需早于结束时间。</span>
-        </div>
-      </section>
+          <div class="cardTip">
+            <el-icon class="tipIcon"><InfoFilled /></el-icon>
+            <span>关闭开关后不限制标注时间；开启时工作日至少保留 1 个时间段，开始时间需早于结束时间。</span>
+          </div>
+        </section>
+
+      </div>
 
       <footer class="configFooter">
-        <el-button @click="handleReset">恢复默认</el-button>
-        <el-button type="primary" @click="handleSave">保 存</el-button>
+        <template v-if="isEditing">
+          <el-button @click="handleCancelEdit">取 消</el-button>
+          <el-button @click="handleReset">恢复默认</el-button>
+          <el-button type="primary" @click="handleSave">保 存</el-button>
+        </template>
+        <el-button v-else type="primary" @click="startEdit">编 辑</el-button>
       </footer>
     </div>
   </div>
@@ -590,9 +600,19 @@ const persistConfig = () => {
   }
 }
 
+// 查看态 / 编辑态：默认查看，点编辑进编辑，保存或取消回查看
+const isEditing = ref(false)
+const startEdit = () => { isEditing.value = true }
+const handleCancelEdit = () => {
+  // 取消编辑：回滚到已保存的配置
+  Object.assign(formData, getSystemConfig())
+  isEditing.value = false
+}
+
 const handleSave = () => {
   if (!validateForm()) return
   if (!persistConfig()) return
+  isEditing.value = false
   ElMessage.success('配置已保存，专家端即时生效')
 }
 
@@ -1087,6 +1107,48 @@ const handleReset = async () => {
     .el-button {
       min-width: 88px;
     }
+  }
+}
+
+// 查看态 / 编辑态
+.pageHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+
+  .pageHeadText {
+    min-width: 0;
+  }
+
+  .modeTag {
+    flex: none;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #eef1f7;
+    font-size: 12px;
+    color: #7b8aa5;
+
+    &.is-editing {
+      background: #eef4ff;
+      color: #3670f8;
+    }
+  }
+}
+
+// 查看态：整块配置只读（不拦截滚动）
+.configForm.is-view {
+  pointer-events: none;
+
+  :deep(.el-input__wrapper),
+  :deep(.el-input-number),
+  :deep(.el-textarea__inner) {
+    background: #f7f9fd;
+    box-shadow: 0 0 0 1px #eef2fa inset;
+  }
+
+  :deep(.el-switch) {
+    opacity: 0.75;
   }
 }
 </style>

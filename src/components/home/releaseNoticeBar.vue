@@ -11,19 +11,20 @@
           <span aria-hidden="true">{{ text }}</span>
         </div>
       </div>
+      <button type="button" class="rbClose" title="关闭通知" aria-label="关闭通知" @click="handleClose">×</button>
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted } from 'vue'
-import { releaseNotice, releaseNoticeVisible, reloadReleaseNotice } from '@/utils/releaseNotice'
+import { closeReleaseNotice, releaseNotice, releaseNoticeVisible, reloadReleaseNotice } from '@/utils/releaseNotice'
 
 const visible = computed(() => releaseNoticeVisible())
 const text = computed(() => String(releaseNotice.text || '').trim())
 
-// 配置可能是在另一端口（另一端）改的，挂载时重新读一次
-onMounted(() => reloadReleaseNotice())
+// 用户手动关闭：本次会话不再展示，重新登录后再次出现
+const handleClose = () => closeReleaseNotice()
 
 // 配置可能是在另一端口（另一端）改的，挂载时重新读一次
 onMounted(() => reloadReleaseNotice())
@@ -116,6 +117,25 @@ onMounted(() => reloadReleaseNotice())
     font-size: 13.5px;
     color: #fff;
     letter-spacing: 0.2px;
+  }
+}
+
+.rbClose {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 15px;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.3);
   }
 }
 

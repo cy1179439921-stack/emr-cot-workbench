@@ -185,7 +185,7 @@
 
 <script setup>
 import ReleaseNoticeBar from '@/components/home/releaseNoticeBar.vue'
-import { releaseNoticeVisible } from '@/utils/releaseNotice'
+import { releaseNoticeVisible, resetReleaseNoticeClosed } from '@/utils/releaseNotice'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import router from '@/router'
 import { ElMessage } from 'element-plus'
@@ -346,6 +346,8 @@ const doLogin = ({ account, role = 'newbie', displayName }) => {
   setPlatform(loginPlatform.value)
   // 重置入驻引导标记，保证每次登录首页都会提醒一次
   sessionStorage.removeItem('cot-onboard-landed')
+  // 发版通知：上次登录手动关掉的，重新登录后再次展示
+  resetReleaseNoticeClosed()
   storeToken('mock-token-for-preview')
   localStorage.setItem('user_id', role === 'admin' ? 'mock-user-id' : `mock-user-${account}`)
   localStorage.setItem('account', account)

@@ -1,7 +1,7 @@
 // 发版通知：配置管理里开启后，两端顶部统一循环展示
 // 演示环境无后端，配置存本地；用 reactive 让配置页开关与顶部横幅实时联动
 
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 
 const STORAGE_KEY = 'cot-release-notice'
 // 同时写一份 cookie：本机演示时 8080（专家端）与 8081（管理后台）端口不同，
@@ -41,8 +41,24 @@ const writeCookie = (value) => {
 
 export const releaseNotice = reactive(readCookie() || read())
 
+// 用户手动关闭：本次登录会话内不再展示，重新登录后恢复（登录成功时清掉标记）
+const CLOSED_KEY = 'cot-release-notice-closed'
+const noticeClosed = ref(sessionStorage.getItem(CLOSED_KEY) === '1')
+
 export const releaseNoticeVisible = () =>
-  Boolean(releaseNotice.enabled && String(releaseNotice.text || '').trim())
+  Boolean(releaseNotice.enabled && String(releaseNotice.text || '').trim()) && !noticeClosed.value
+
+// 手动关闭横幅
+export const closeReleaseNotice = () => {
+  noticeClosed.value = true
+  sessionStorage.setItem(CLOSED_KEY, '1')
+}
+
+// 重新登录后让横幅再次出现
+export const resetReleaseNoticeClosed = () => {
+  noticeClosed.value = false
+  sessionStorage.removeItem(CLOSED_KEY)
+}
 
 export const saveReleaseNotice = () => {
   releaseNotice.text = String(releaseNotice.text || '').slice(0, RELEASE_NOTICE_MAX)
