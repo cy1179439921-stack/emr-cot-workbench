@@ -1,51 +1,50 @@
 <template>
   <div class="labor-settlement warmTheme">
     <template v-if="!detailVisible">
-      <!-- 温暖开场 + 结算流程说明 -->
-      <div class="warmCard introCard">
-        <div class="introMain">
-          <h2 class="introTitle">每一份标注，都会被认真结算</h2>
-          <p class="introDesc">任务确认完成后，结算会沿着下面的流程自动流转，进度在列表里随时可见，不用反复催问。</p>
-          <div class="introChips">
-            <span class="introChip"><i class="iconfont icon-shijian"></i>提交后一般 7 个工作日内到款</span>
-            <span class="introChip"><i class="iconfont icon-xianshangxuexi"></i>结算明细随时可查</span>
-          </div>
-        </div>
-        <div class="introSteps">
-          <div v-for="(step, index) in flowSteps" :key="step.title" class="introStep">
-            <span class="stepIndex">{{ String(index + 1).padStart(2, '0') }}</span>
-            <div class="stepBody">
-              <div class="stepTitle">{{ step.title }}</div>
-              <div class="stepDesc">{{ step.desc }}</div>
+      <!-- 页头：标题 + 说明 -->
+      <div class="pageHead">
+        <h1 class="pageTitle">劳务结算</h1>
+        <p class="pageDesc">任务确认完成后，结算会沿着下面的流程自动流转，进度在列表里随时可见，不用反复催问。</p>
+      </div>
+
+      <!-- 结算流程：五步横向流程条 -->
+      <div class="flowCard">
+        <template v-for="(step, index) in flowSteps" :key="step.title">
+          <div class="flowStep">
+            <span class="flowIcon"><i class="iconfont" :class="step.icon" /></span>
+            <div class="flowBody">
+              <div class="flowTitle"><em>{{ String(index + 1).padStart(2, '0') }}</em>{{ step.title }}</div>
+              <div class="flowDesc">{{ step.desc }}</div>
             </div>
           </div>
-        </div>
+          <span v-if="index < flowSteps.length - 1" class="flowArrow">›</span>
+        </template>
       </div>
 
       <!-- 结算列表 -->
-      <div v-loading="loading" class="warmCard listCard">
+      <div v-loading="loading" class="listCard">
         <div class="listHead">
           <div class="listHeadText">
-            <h2 class="warmSectionTitle">结算列表</h2>
-            <p class="listSub">共 {{ total }} 笔结算 · 点开任意一笔都能查看结算进度</p>
+            <h2 class="listTitle">结算列表</h2>
+            <p class="listSub">共 {{ total }} 笔结算，点开任意一笔都能查看结算进度</p>
+          </div>
+          <div class="listTools">
+            <el-select v-model="statusFilter" clearable placeholder="全部状态" class="filterSelect">
+              <el-option v-for="item in SETTLE_STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+            <el-input v-model="keyword" class="filterInput" placeholder="搜索结算单编号/任务ID" clearable />
+            <el-button class="resetBtn" @click="resetFilter">重置条件</el-button>
+            <el-button type="primary" class="filterBtn" @click="onSearch">查 询</el-button>
           </div>
         </div>
 
-        <div class="listToolbar">
-          <el-select v-model="statusFilter" clearable placeholder="全部状态" class="filterSelect">
-            <el-option v-for="item in SETTLE_STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-          <el-input v-model="keyword" class="filterInput" placeholder="搜索结算单编号 / 任务编号" clearable />
-          <el-button type="primary" class="filterBtn" @click="onSearch">查询</el-button>
-        </div>
-
         <CommonTable class="singleTable settlementTable" :data="tableData">
-          <el-table-column label="结算单编号" min-width="170">
+          <el-table-column label="结算编号" min-width="170">
             <template #default="{ row }">
               <span class="codeCell">{{ row.settlementNo || '-' }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="任务编号" min-width="190">
+          <el-table-column label="任务ID" min-width="190">
             <template #default="{ row }">
               <span class="mutedCell">{{ row.allocateId || '-' }}</span>
             </template>
@@ -53,7 +52,7 @@
           <el-table-column label="总病历数" min-width="96" align="center">
             <template #default="{ row }">{{ row.totalCount ?? '-' }}</template>
           </el-table-column>
-          <el-table-column label="已完成" min-width="90" align="center">
+          <el-table-column label="完成" min-width="90" align="center">
             <template #default="{ row }">{{ row.completedCount ?? '-' }}</template>
           </el-table-column>
           <el-table-column label="结算状态" min-width="132">
@@ -63,10 +62,10 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" min-width="150" fixed="right">
+          <el-table-column label="操作" min-width="170" fixed="right">
             <template #default="{ row }">
               <div class="rowActions">
-                <el-button link type="primary" @click="openDetailModal(row)">查看</el-button>
+                <el-button link type="primary" @click="openDetailModal(row)">查看详情</el-button>
                 <el-button
                   v-if="row.settlementStatus === 'UNSETTLED' && (!needCheckPermission || hadPermissionList.includes('发起结算申请'))"
                   link
@@ -160,10 +159,11 @@ const { needCheckPermission, hadPermissionList } = getPagePermission('/laborSett
 
 // 结算流程步骤说明（静态展示，前两步高亮）
 const flowSteps = [
-  { title: '专家发起结算', desc: '提交任务结算申请' },
-  { title: '待确认', desc: '专家确认任务和金额' },
-  { title: '打款中', desc: '财务处理打款' },
-  { title: '已结清', desc: '补充打款信息并归档' }
+  { title: '专家发起结算', desc: '提交任务结算申请', icon: 'icon-bianji1' },
+  { title: '申请中', desc: '财务创建并确认结算单', icon: 'icon-jiesuandan' },
+  { title: '待确认', desc: '专家确认任务和金额', icon: 'icon-shenhe' },
+  { title: '打款中', desc: '财务处理打款', icon: 'icon-jiesuan' },
+  { title: '已结清', desc: '补充打款信息并归档', icon: 'icon-duihao2' }
 ]
 
 // 状态胶囊配色：待申请/打款中=暖色，流转中=蓝色，已结清=绿色，已驳回=红色
@@ -236,6 +236,14 @@ function buildDemoList(params) {
     return true
   })
   return { items: filtered, total: filtered.length }
+}
+
+// 重置查询条件
+function resetFilter() {
+  statusFilter.value = ''
+  keyword.value = ''
+  currentPage.value = 1
+  onSearch()
 }
 
 // 查询 / 刷新结算列表
@@ -349,339 +357,252 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+// 劳务结算列表：浅底 + 白卡，蓝色为主的操作与状态色
 .labor-settlement {
-  display: flex;
-  position: relative;
-  flex-direction: column;
+  position: relative; // 详情页用 absolute inset 0 覆盖本区域，定位锚点必须在内容区
+  overflow-y: auto;
   box-sizing: border-box;
-  width: 100%;
   height: 100%;
-  padding: 16px;
-  background: var(--theme-bg);
-  gap: 14px;
+  padding: 18px 20px 28px;
+  background: #f4f7fd;
+  @include scrollBarStyle;
 }
 
-/* ===================== 温暖开场 + 流程 ===================== */
-.introCard {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-shrink: 0;
-  padding: 20px 22px;
-  background: linear-gradient(120deg, #fffaf3 0%, #fffdfa 58%, #fdf1e3 100%);
-  gap: 32px;
-}
+.pageHead {
+  margin-bottom: 14px;
 
-.introMain {
-  flex: 0 0 320px;
-  min-width: 0;
-}
+  .pageTitle {
+    margin: 0 0 6px;
+    font-weight: 600;
+    font-size: 22px;
+    color: #1f2a44;
+  }
 
-.introTitle {
-  margin: 0;
-  font-weight: 700;
-  font-size: 20px;
-  color: var(--theme-text);
-  letter-spacing: 0.2px;
-}
-
-.introDesc {
-  margin: 10px 0 0;
-  line-height: 22px;
-  font-size: 13px;
-  color: var(--theme-text-2);
-}
-
-.introChips {
-  display: flex;
-  flex-wrap: wrap;
-  margin-top: 14px;
-  gap: 8px;
-}
-
-.introChip {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(201, 118, 47, 0.1);
-  font-size: 12px;
-  color: var(--theme-primary);
-  gap: 6px;
-
-  .iconfont {
+  .pageDesc {
+    margin: 0;
     font-size: 13px;
+    line-height: 20px;
+    color: #7b8aa5;
   }
 }
 
-.introSteps {
+// 五步流程条
+.flowCard {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex: 1;
-  min-width: 0;
-  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 16px 20px;
+  border: 1px solid #e8eefa;
+  border-radius: 12px;
+  background: #fff;
+
+  .flowStep {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .flowIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #eef4ff;
+    color: #3670f8;
+
+    .iconfont {
+      font-size: 19px;
+    }
+  }
+
+  .flowBody {
+    min-width: 0;
+  }
+
+  .flowTitle {
+    display: flex;
+    align-items: baseline;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: #1f2a44;
+    white-space: nowrap;
+    gap: 6px;
+
+    em {
+      font-style: normal;
+      font-weight: 600;
+      font-size: 12.5px;
+      color: #3670f8;
+    }
+  }
+
+  .flowDesc {
+    margin-top: 3px;
+    font-size: 12px;
+    color: #8b98b0;
+    white-space: nowrap;
+  }
+
+  .flowArrow {
+    flex: none;
+    padding: 0 8px;
+    font-size: 20px;
+    line-height: 1;
+    color: #c8d6ee;
+  }
 }
 
-.introStep {
-  display: flex;
-  align-items: flex-start;
-  flex: 1;
-  min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--theme-border);
-  border-radius: 14px;
-  background: var(--theme-card);
-  gap: 10px;
-}
-
-.stepIndex {
-  flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  border-radius: 9px;
-  background: var(--theme-primary-soft);
-  line-height: 26px;
-  text-align: center;
-  font-weight: 700;
-  font-size: 13px;
-  color: var(--theme-primary);
-}
-
-.stepBody {
-  min-width: 0;
-}
-
-.stepTitle {
-  margin-bottom: 4px;
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--theme-text);
-  white-space: nowrap;
-}
-
-.stepDesc {
-  line-height: 18px;
-  font-size: 12px;
-  color: var(--theme-text-3);
-}
-
-/* ===================== 结算列表 ===================== */
+// 列表卡片
 .listCard {
-  display: flex;
-  overflow: hidden;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  padding: 20px 22px 18px;
-  gap: 14px;
+  padding: 16px 18px 8px;
+  border: 1px solid #e8eefa;
+  border-radius: 12px;
+  background: #fff;
 }
 
 .listHead {
   display: flex;
-  justify-content: space-between;
   align-items: flex-start;
-  flex-shrink: 0;
-  gap: 16px;
-}
-
-.listHeadText {
-  min-width: 0;
-}
-
-.listSub {
-  margin: 6px 0 0;
-  font-size: 12.5px;
-  color: var(--theme-text-3);
-}
-
-/* 筛选行：单独一行，和标题拉开，不再挤在标题右侧 */
-.listToolbar {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--theme-border);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
   gap: 12px;
 
+  .listTitle {
+    margin: 0 0 4px;
+    font-weight: 600;
+    font-size: 15px;
+    color: #1f2a44;
+  }
+
+  .listSub {
+    margin: 0;
+    font-size: 12.5px;
+    color: #8b98b0;
+  }
+}
+
+.listTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+
   .filterSelect {
-    width: 138px;
+    width: 132px;
   }
 
   .filterInput {
     width: 240px;
   }
 
+  .resetBtn,
   .filterBtn {
     height: 32px;
-    padding: 0 18px;
-    border-radius: 8px;
+    padding: 0 16px;
     font-size: 13px;
   }
-}
 
-.tableMain,
-:deep(.el-table) {
-  flex: 1;
-  min-height: 0;
+  .filterBtn {
+    background: #3670f8;
+    border-color: #3670f8;
+  }
 }
 
 .settlementTable {
-  :deep(.el-table__header th.el-table__cell) {
-    height: 44px;
-    border-bottom: 1px solid var(--theme-border);
-    background: var(--theme-fill);
-    font-weight: 500;
+  :deep(th.el-table__cell) {
+    background: #f7f9fd;
+    color: #6b7a94;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+
+  :deep(td.el-table__cell) {
     font-size: 13px;
-    color: var(--theme-text-2);
+    color: #2b3852;
   }
 
-  :deep(.el-table__body td.el-table__cell) {
-    height: 52px;
-    border-bottom: 1px solid var(--theme-border);
-    font-size: 13.5px;
-    color: var(--theme-text-2);
-  }
-
-  :deep(.el-table__body tr:hover > td.el-table__cell) {
-    background: var(--theme-primary-soft);
-  }
-
-  :deep(.el-table__inner-wrapper::before) {
-    display: none;
+  :deep(.el-table__row:hover > td.el-table__cell) {
+    background: #f8fbff;
   }
 }
 
 .codeCell {
   font-weight: 500;
-  color: var(--theme-text);
-}
-
-.mutedCell {
-  font-size: 13px;
-  color: var(--theme-text-3);
+  color: #1f2a44;
   font-variant-numeric: tabular-nums;
 }
 
-/* 状态胶囊 */
+.mutedCell {
+  color: #6b7a94;
+  font-variant-numeric: tabular-nums;
+}
+
+// 状态胶囊
 .statusTag {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
-  border: 1px solid transparent;
-  border-radius: 999px;
   font-size: 12.5px;
+  color: #2b3852;
   gap: 6px;
 
   .dot {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: currentcolor;
+    background: #c8d2e2;
   }
 
-  &.is-warn {
-    border-color: rgba(224, 138, 30, .3);
-    background: rgba(224, 138, 30, .1);
-    color: var(--theme-warning);
+  &.is-done .dot {
+    background: #04a273;
   }
 
-  &.is-info {
-    border-color: var(--theme-primary-border);
-    background: var(--theme-primary-soft);
-    color: var(--theme-primary);
+  &.is-warn .dot {
+    background: #e08a1e;
   }
 
-  &.is-wait {
-    border-color: rgba(123, 97, 255, .25);
-    background: rgba(123, 97, 255, .09);
-    color: #6a56d8;
+  &.is-wait .dot {
+    background: #3670f8;
   }
 
-  &.is-done {
-    border-color: rgba(4, 162, 115, .28);
-    background: var(--theme-success-soft);
-    color: var(--theme-success);
+  &.is-info .dot {
+    background: #3670f8;
   }
 
-  &.is-danger {
-    border-color: rgba(255, 78, 78, .28);
-    background: var(--theme-danger-soft);
-    color: var(--theme-danger);
+  &.is-danger .dot {
+    background: #ff4e4e;
   }
 }
 
 .rowActions {
   display: flex;
   align-items: center;
-  gap: 14px;
-
-  :deep(.el-button) {
-    margin: 0;
-    padding: 0;
-    font-size: 13px;
-  }
+  gap: 8px;
 }
-
-// .singleTable {
-//   flex: 1;
-//   width: 100%;
-//   min-height: 0;
-// }
-
-// :deep(.el-table__header-wrapper .el-table__header th.el-table__cell) {
-//   height: 54px;
-//   padding: 0;
-//   background: #5571df0d;
-//   font-weight: 400;
-//   font-size: 16px;
-//   color: #000;
-// }
-
-// :deep(.el-table__body-wrapper .el-table__body .el-table__cell) {
-//   height: 54px;
-//   padding: 0;
-//   font-size: 16px;
-//   color: var(--theme-text-2);
-// }
 
 .tabel_pagination {
   display: flex;
   justify-content: flex-end;
-  flex-shrink: 0;
-  padding: 16px 0 0;
-}
-:deep(.el-overlay-dialog .el-dialog .el-dialog__header) {
-  padding-bottom: 10px !important;
-  .el-dialog__title {
-    font-size: 18px;
-  }
-}
-:deep(.settlement-confirm-overlay) {
-  .el-dialog__title {
-    font-size: 20px !important;
-  }
+  padding: 10px 0 6px;
 }
 
-/* ===================== 驳回弹窗 ===================== */
+// 驳回弹窗
 .reject-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 4px 0;
-}
+  .reject-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13.5px;
+    color: #2b3852;
+  }
 
-.reject-label {
-  display: inline-flex;
-  align-items: center;
-  font-weight: 500;
-  font-size: 16px;
-  color: var(--theme-text);
-}
-
-.required-mark {
-  margin-right: 4px;
-  font-size: 16px;
-  color: var(--theme-danger);
+  .required-mark {
+    margin-right: 2px;
+    color: #ff4e4e;
+  }
 }
 </style>

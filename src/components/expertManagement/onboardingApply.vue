@@ -225,7 +225,7 @@ export default { name: 'OnboardingApply' }
 </script>
 
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { getGreeting, getGreetingTip } from '@/utils/greeting'
@@ -349,7 +349,23 @@ const validateAll = async () => {
   } else if (formValid && !attachValid) {
     ElMessage.warning('证件照片还没传齐，补齐后就能提交了')
   }
+  if (!formValid || !attachValid) focusFirstError()
   return formValid && attachValid
+}
+
+// 校验不通过时自动滚动定位到第一个出错的字段，避免用户在长表单里找不到哪一项标红
+const focusFirstError = async () => {
+  await nextTick()
+  const form = document.querySelector('.applyForm')
+  if (!form) return
+  const target =
+    form.querySelector('.el-form-item.is-error') ||
+    form.querySelector('.uploadBox.is-error') ||
+    form.querySelector('.fileRow.is-error')
+  if (!target) return
+  target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const field = target.querySelector('input, textarea')
+  if (field && !field.disabled) field.focus({ preventScroll: true })
 }
 
 const handleSubmit = async () => {

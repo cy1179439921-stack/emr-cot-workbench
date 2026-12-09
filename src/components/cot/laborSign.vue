@@ -1,39 +1,35 @@
 <template>
   <div class="labor-sign warmTheme">
-    <!-- 顶部：签署概览 + 两步流程（同一张卡片，避免两块空白卡片） -->
-    <section class="heroCard">
-      <div class="heroMain">
-        <div class="heroText">
-          <p class="heroEyebrow">签署流程 · 共 2 步</p>
-          <h1 class="page-title">劳务签署</h1>
-          <p class="page-sub">资料核对清楚，签一次就够 —— 后续的结算我们会在劳务结算中跟进</p>
-        </div>
-        <div class="heroStatus">
-          <span class="status-pill" :style="styleTag[agreementDisplayStatus]">{{ agreementDisplayStatus }}</span>
-          <span v-if="signatureTime" class="status-time">签署时间 {{ signatureTime }}</span>
-          <span class="heroNext"><i class="iconfont icon-tishi-yidongwenjianjia"></i>{{ heroNextText }}</span>
-        </div>
+    <!-- 页头：标题 + 说明 + 状态；下方为签署流程步骤条 -->
+    <div class="pageHead">
+      <div class="pageHeadText">
+        <h1 class="page-title">劳务签署</h1>
+        <p class="page-sub">资料核对清楚，签一次就够 —— 后续的结算我们会在劳务结算中跟进</p>
       </div>
+      <div class="pageHeadRight">
+        <span class="status-pill" :style="styleTag[agreementDisplayStatus]">{{ agreementDisplayStatus }}</span>
+        <span v-if="signatureTime" class="status-time">签署时间 {{ signatureTime }}</span>
+      </div>
+    </div>
 
-      <div class="stepStrip">
-        <button
-          v-for="(step, index) in steps"
-          :key="step.route"
-          type="button"
-          class="stepItem"
-          :class="getStepState(index)"
-          @click="selectStep(step.route)">
-          <span class="stepNo" :class="{ 'is-check': showCheckFor(index) }">
-            <i v-if="showCheckFor(index)" class="iconfont icon-wancheng-11"></i>
-            <template v-else>{{ String(index + 1).padStart(2, '0') }}</template>
-          </span>
-          <span class="stepMeta">
-            <strong>{{ step.title }}</strong>
-            <small>{{ step.desc }}</small>
-          </span>
-        </button>
-      </div>
-    </section>
+    <div class="stepCard">
+      <button
+        v-for="(step, index) in steps"
+        :key="step.route"
+        type="button"
+        class="stepItem"
+        :class="getStepState(index)"
+        @click="selectStep(step.route)">
+        <span class="stepNo" :class="{ 'is-check': showCheckFor(index) }">
+          <i v-if="showCheckFor(index)" class="iconfont icon-wancheng-11"></i>
+          <template v-else>{{ String(index + 1).padStart(2, '0') }}</template>
+        </span>
+        <span class="stepMeta">
+          <strong>{{ step.title }}</strong>
+          <small>{{ step.desc }}</small>
+        </span>
+      </button>
+    </div>
 
     <!-- 初始化加载占位：请求未完成时在下方主内容区展示 loading，请求完成（成功/失败）后才展示实际内容 -->
     <div v-if="loading" class="labor-loading">
@@ -183,63 +179,73 @@
 
     </template>
 
-    <!-- 协议签署面板 -->
+    <!-- 协议签署面板：左合同预览，右签署流程与常见问题 -->
     <template v-else-if="!loading && !isPendingOrExpired">
-      <div class="panel labor-contract-panel">
-        <div class="panel-header">
-          <h2 class="panel-title">协议签署</h2>
-        </div>
-        <div class="contract-card">
-          <div class="contract-file">
-            <span class="pdfBadge"><img :src="pdfImg" alt="PDF" class="pdf-icon" /></span>
-            <div class="contract-info">
-              <strong>{{ record.contractFile || '智脉COT专家劳务协议.pdf' }}</strong>
-              <span>{{ contractStatusText }}</span>
+      <div class="signLayout">
+        <div class="signMain">
+          <div class="contractCard">
+            <div class="contractHead">
+              <span class="contractBadge"><i class="iconfont icon-laowuhetongguanli" /></span>
+              <strong>{{ record.contractFile || '专家劳务合同' }}</strong>
+              <span class="contractExample">首页示例</span>
+            </div>
+
+            <!-- 协议预览：演示用正文，真实内容由后端合同文件驱动 -->
+            <div class="contractPreview">
+              <p class="previewTitle">劳务协议</p>
+              <p class="previewLine">甲方（委托方）：颐邦（北京）智能科技有限公司</p>
+              <p class="previewLine">统一社会信用代码：91110302MA01E78UXJ</p>
+              <p class="previewLine">注册地址：北京市北京经济技术开发区西环南路 18 号 A 幢 5 层 A527 室</p>
+              <p class="previewLine previewGap">乙方（专家服务方）：{{ record.doctorName || record.accountName || '—' }}</p>
+              <p class="previewLine">身份证号：{{ record.idNumber || '—' }}</p>
+              <p class="previewLine">联系电话：{{ record.reservedPhone || '—' }}</p>
+              <p class="previewLine previewGap">鉴于：</p>
+              <p class="previewLine previewText">甲方系医学人工智能研发及数据分析服务企业，因医学人工智能模型训练、医学数据处理医学知识库建设、数据质量控制等业务需要，拟委托具备医学专业背景的专家提供医学数据标注、医学专业审核、标注质量复核及相关咨询服务。</p>
+            </div>
+
+            <div class="contractFoot">
+              <el-button class="viewAgreementBtn" @click="viewAgreement">查看协议</el-button>
+              <template v-if="!isAgreementSigned">
+                <el-button class="btn-sign" @click="openSign" v-if="!needCheckPermission || hadPermissionList.includes('提交')">
+                  <i class="iconfont icon-qianshu"></i>签署协议
+                </el-button>
+                <el-button class="btn-reject" @click="rejectVisible = true" v-if="!needCheckPermission || hadPermissionList.includes('驳回签署')">
+                  <i class="iconfont icon-bohui"></i>驳回
+                </el-button>
+              </template>
             </div>
           </div>
-          <div class="contract-actions">
-            <template v-if="isAgreementSigned">
-              <el-button class="view" @click="viewAgreement">
-                <i class="iconfont icon-chakan"></i>
-                查看
-              </el-button>
-              <!-- <el-button type="primary" @click="openSign">下载</el-button> -->
-            </template>
-            <template v-else-if="isContractRejected">
-            </template>
-            <template v-else>
-              <el-button class="btn-sign" @click="openSign" v-if="!needCheckPermission || hadPermissionList.includes('提交')">
-                <i class="iconfont icon-qianshu"></i>签署协议
-              </el-button>
-              <el-button class="btn-reject" @click="rejectVisible = true" v-if="!needCheckPermission || hadPermissionList.includes('驳回签署')">
-                <i class="iconfont icon-bohui"></i>驳回
-              </el-button>
-            </template>
-          </div>
-        </div>
-        <div class="contractHint">
-          <i class="iconfont icon-tishi-yidongwenjianjia"></i>
-          <span>签署前建议先完整读一遍协议，条款有疑问可以随时联系项目负责人，确认清楚再签。</span>
         </div>
 
-        <!-- 常见疑问：把用户最担心的问题提前答了 -->
-        <div class="faqBlock">
-          <h3 class="blockTitle">还有疑问？这几条可能帮到你</h3>
-          <div class="faqGrid">
-            <div class="faqItem">
-              <strong><i class="iconfont icon-tishi-yidongwenjianjia"></i>结算怎么算？</strong>
-              <span>按完成并通过审核的病历数量核算，明细在「劳务结算」页随时可查。</span>
-            </div>
-            <div class="faqItem">
-              <strong><i class="iconfont icon-tishi-yidongwenjianjia"></i>我的信息安全吗？</strong>
-              <span>证件与银行卡信息仅用于劳务签署与报酬打款，加密保存、不对外提供。</span>
-            </div>
-            <div class="faqItem">
-              <strong><i class="iconfont icon-tishi-yidongwenjianjia"></i>签完之后还能改吗？</strong>
-              <span>协议内容如需调整，联系项目负责人即可处理，不影响已完成的工作。</span>
+        <aside class="signAside">
+          <div class="asideCard">
+            <h3 class="asideTitle">签署流程</h3>
+            <ul class="signFlow">
+              <li v-for="item in signFlowSteps" :key="item.title" class="signFlowItem">
+                <span class="signFlowDot" :class="{ 'is-done': item.done }">
+                  <i class="iconfont" :class="item.done ? 'icon-duihao2' : 'icon-shijian1'" />
+                </span>
+                <div class="signFlowBody">
+                  <p class="signFlowTitle">{{ item.title }}</p>
+                  <span class="signFlowBadge" :class="{ 'is-done': item.done }">{{ item.done ? '已完成' : '待处理' }}</span>
+                  <p class="signFlowDesc">{{ item.desc }}</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="asideCard faqCard">
+            <h3 class="asideTitle">还有疑问？这几条可能帮到你</h3>
+            <div class="faqList">
+              <div v-for="item in faqList" :key="item.q" class="faqRow">
+                <details>
+                  <summary>{{ item.q }}</summary>
+                  <p>{{ item.a }}</p>
+                </details>
+              </div>
             </div>
           </div>
-        </div>
+        </aside>
       </div>
     </template>
 
@@ -292,7 +298,6 @@ import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import EmptyState from '@/components/common/emptyState.vue'
 import commonPreview from '@/components/common/commonPreview.vue'
-import pdfImg from '@/assets/pdfImg.png'
 import {
   getLaborSignStatus,
   submitContractBankInfo,
@@ -416,22 +421,26 @@ const agreementDisplayStatus = computed(() => contractStatusDesc.value || '待�
 // 协议是否已签署
 const isAgreementSigned = computed(() => contractStatus.value === CONTRACT_STATUS.SIGNED)
 
-// 协议是否被驳回
-const isContractRejected = computed(() => contractStatus.value === CONTRACT_STATUS.REJECTED)
+// 签署流程：三步，签署完成后全部标记为已完成
+const signFlowSteps = computed(() => {
+  const done = isAgreementSigned.value
+  return [
+    { title: '第一步：完善银行卡信息', desc: '身份信息、银行账户资料填写并核对', done },
+    { title: '第二步：后台发起签署', desc: '管理员准备并发起劳务协议', done },
+    { title: '第三步：签署协议', desc: '阅读并确认线上劳务协议', done }
+  ]
+})
+
+// 常见问题
+const faqList = [
+  { q: '我的信息安全吗？', a: '证件与银行卡信息仅用于劳务签署与报酬打款，加密保存、不对外提供。' },
+  { q: '结算怎么算？', a: '按完成并通过审核的病历数量核算，明细在「劳务结算」页随时可查。' },
+  { q: '签完之后还能改吗？', a: '协议内容如需调整，联系项目负责人即可处理，不影响已完成的工作。' }
+]
 
 // 右上角行动指引：不只报状态，还告诉用户现在该做什么
-const heroNextText = computed(() => {
-  if (isAgreementSigned.value) return '签署已完成，随时可以回看协议'
-  if (isContractRejected.value) return '资料核对后可重新提交，不影响已完成工作'
-  return '现在只差一步：阅读并签署下方协议'
-})
 
 // 协议面板状态文案
-const contractStatusText = computed(() => {
-  if (isAgreementSigned.value) return '已签署 / 线上劳务协议文档'
-  if (isContractRejected.value) return `已驳回 / ${record.value.rejectReason || '暂无驳回原因'}`
-  return '待签署 / 线上劳务协议文档'
-})
 
 // 签署时间
 const signatureTime = computed(() => {
@@ -1316,6 +1325,367 @@ async function confirmReject() {
 @keyframes labor-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* ===== 2026-12 版式：页头 + 步骤条 + 两栏签署布局 ===== */
+.labor-sign {
+  overflow-y: auto;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 18px 20px 28px;
+  background: #f4f7fd;
+  @include scrollBarStyle;
+}
+
+.pageHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 16px;
+
+  .page-title {
+    margin: 0 0 6px;
+    font-weight: 600;
+    font-size: 22px;
+    color: #1f2a44;
+  }
+
+  .page-sub {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: #7b8aa5;
+  }
+
+  .pageHeadRight {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 10px;
+  }
+
+  .status-pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+  }
+
+  .status-time {
+    font-size: 12px;
+    color: #8b98b0;
+  }
+}
+
+.stepCard {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: 1px solid #e8eefa;
+  border-radius: 12px;
+  background: #fff;
+  gap: 12px;
+
+  .stepItem {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 220px;
+    padding: 8px 12px;
+    border: 1px solid #e8eefa;
+    border-radius: 10px;
+    background: #fafcff;
+    cursor: pointer;
+    text-align: left;
+    gap: 10px;
+
+    &.is-active,
+    &.is-done {
+      border-color: #cfe0ff;
+      background: #f2f7ff;
+    }
+
+    .stepNo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #eef1f7;
+      font-size: 12px;
+      color: #7b8aa5;
+
+      &.is-check {
+        background: #04a273;
+        color: #fff;
+      }
+    }
+
+    .stepMeta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      strong {
+        font-weight: 600;
+        font-size: 13px;
+        color: #1f2a44;
+      }
+
+      small {
+        font-size: 11.5px;
+        color: #8b98b0;
+      }
+    }
+  }
+}
+
+.signLayout {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.signMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.signAside {
+  flex: none;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.contractCard {
+  border: 1px solid #e8eefa;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.contractHead {
+  display: flex;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid #eef2fa;
+  gap: 10px;
+
+  .contractBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: #fdecec;
+    color: #ff4e4e;
+
+    .iconfont {
+      font-size: 16px;
+    }
+  }
+
+  strong {
+    font-weight: 600;
+    font-size: 14px;
+    color: #1f2a44;
+  }
+
+  .contractExample {
+    padding: 1px 8px;
+    border-radius: 3px;
+    background: #f2f5fa;
+    font-size: 11.5px;
+    color: #7b8aa5;
+  }
+}
+
+.contractPreview {
+  margin: 16px 18px;
+  padding: 28px 34px;
+  border: 1px solid #eef2fa;
+  background: #fbfcff;
+  font-family: "SimSun", "宋体", serif;
+
+  .previewTitle {
+    margin: 0 0 24px;
+    font-weight: 600;
+    font-size: 18px;
+    text-align: center;
+    color: #1f2a44;
+    letter-spacing: 2px;
+  }
+
+  .previewLine {
+    margin: 0 0 8px;
+    font-size: 13px;
+    line-height: 24px;
+    color: #33415c;
+    text-align: left;
+  }
+
+  .previewGap {
+    margin-top: 16px;
+  }
+
+  .previewText {
+    text-indent: 2em;
+    line-height: 26px;
+  }
+}
+
+.contractFoot {
+  display: flex;
+  justify-content: center;
+  padding: 8px 18px 20px;
+  gap: 12px;
+
+  .viewAgreementBtn {
+    min-width: 120px;
+  }
+}
+
+.asideCard {
+  padding: 16px 18px;
+  border: 1px solid #e8eefa;
+  border-radius: 12px;
+  background: #fff;
+
+  .asideTitle {
+    margin: 0 0 14px;
+    font-weight: 600;
+    font-size: 14.5px;
+    color: #1f2a44;
+  }
+}
+
+.signFlow {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signFlowItem {
+  display: flex;
+  position: relative;
+  padding-bottom: 18px;
+  gap: 10px;
+
+  &::before {
+    position: absolute;
+    top: 20px;
+    bottom: 2px;
+    left: 9px;
+    width: 1px;
+    background: #e3ebf7;
+    content: '';
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  .signFlowDot {
+    display: inline-flex;
+    position: relative;
+    z-index: 1;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #eef1f7;
+    color: #b6c2d6;
+
+    .iconfont {
+      font-size: 10px;
+    }
+
+    &.is-done {
+      background: #04a273;
+      color: #fff;
+    }
+  }
+
+  .signFlowTitle {
+    margin: 0;
+    font-weight: 500;
+    font-size: 13px;
+    color: #1f2a44;
+  }
+
+  .signFlowBadge {
+    display: inline-block;
+    margin: 6px 0 6px;
+    padding: 0 6px;
+    border-radius: 3px;
+    background: #eef1f7;
+    font-size: 11px;
+    line-height: 17px;
+    color: #8b98b0;
+
+    &.is-done {
+      background: #e8f8f1;
+      color: #04a273;
+    }
+  }
+
+  .signFlowDesc {
+    margin: 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: #8b98b0;
+  }
+}
+
+.faqCard {
+  .faqList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .faqRow summary {
+    padding: 8px 0;
+    border-bottom: 1px dashed #eef2fa;
+    font-weight: 500;
+    font-size: 13px;
+    color: #1f2a44;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      float: right;
+      color: #b6c2d6;
+      content: '+';
+    }
+  }
+
+  .faqRow details[open] summary::after {
+    content: '-';
+  }
+
+  .faqRow p {
+    margin: 6px 0 8px;
+    font-size: 12px;
+    line-height: 19px;
+    color: #7b8aa5;
   }
 }
 </style>

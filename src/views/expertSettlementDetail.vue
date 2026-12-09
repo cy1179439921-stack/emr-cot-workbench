@@ -1,6 +1,6 @@
 <template>
   <div class="settlement-detail-route">
-    <SettlementDetailModal :row="row" :show-footer="false" @back="goBack" />
+    <SettlementDetailModal :row="row" :show-footer="false" back-label="个人首页" @back="goBack" />
   </div>
 </template>
 

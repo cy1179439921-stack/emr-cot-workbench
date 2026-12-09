@@ -199,6 +199,29 @@
           margin: 0;
         }
 
+        // 三级面包屑
+        .pageCrumb {
+          display: flex;
+          align-items: center;
+          padding-left: 12px;
+          font-size: 12.5px;
+          color: #8b98b0;
+          gap: 6px;
+
+          .crumbItem.is-link {
+            color: var(--theme-primary, #3670f8);
+            cursor: pointer;
+
+            &:hover {
+              text-decoration: underline;
+            }
+          }
+
+          .crumbSep {
+            color: #c4cfe2;
+          }
+        }
+
         p:nth-child(1) {
           display: flex;
           align-items: center;

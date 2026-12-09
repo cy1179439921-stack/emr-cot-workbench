@@ -1,5 +1,7 @@
 <template>
-  <div class="loginDiv" :class="{ 'is-admin': loginPlatform === 'admin' }" :style="loginDivStyle">
+  <div class="loginDiv" :class="{ 'is-admin': loginPlatform === 'admin', 'has-release': noticeVisible }" :style="loginDivStyle">
+    <!-- 发版通知：配置管理开启后，登录页同样展示 -->
+    <ReleaseNoticeBar />
     <div
       class="mainDiv"
       v-loading="loadingFlag"
@@ -182,6 +184,8 @@
 </template>
 
 <script setup>
+import ReleaseNoticeBar from '@/components/home/releaseNoticeBar.vue'
+import { releaseNoticeVisible } from '@/utils/releaseNotice'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import router from '@/router'
 import { ElMessage } from 'element-plus'
@@ -213,6 +217,8 @@ const loginForm = reactive({
 // 本地按端口区分（8080 专家端 / 8081 管理后台），产线按 ?platform=admin 区分。
 // 端别会写入当前标签页会话，站内后续跳转不再依赖地址参数，避免参数丢失后串端。
 const loginPlatform = ref(resolvePlatform())
+// 发版通知可见时，登录页整体下移，避免顶栏遮挡品牌与表单
+const noticeVisible = computed(() => releaseNoticeVisible())
 // 专家端沿用插画背景，管理后台用专门的淡蓝管理台背景图
 const loginDivStyle = computed(() => ({
   backgroundImage: `url(${loginPlatform.value === 'admin' ? adminLoginBg : loginBg.value})`
@@ -413,6 +419,12 @@ const handleClose = () => {
 .loginDiv {
   width: 100%;
   height: 100%;
+
+  // 发版通知条固定在顶部 38px，登录页整体下移避让
+  &.has-release {
+    box-sizing: border-box;
+    padding-top: 38px;
+  }
   background: url('/src/assets/login-bg2.png') no-repeat;
   background-position: center;
   background-size: cover;

@@ -66,7 +66,9 @@
         </div>
       </header>
       <div class="tableMain">
-        <commonTable ref="recordTable" class="singleTable btnsLastCell" :data="tableData">
+        <commonTable ref="recordTable" class="singleTable btnsLastCell" :data="tableData" @selection-change="handleSelectionChange">
+          <!-- 勾选用途：分配标注时未勾选默认全选筛选结果 -->
+          <el-table-column type="selection" width="42" fixed="left" />
           <!-- 展开行：该病历对应的标注列表（两次标注就是两条） -->
           <el-table-column type="expand" width="34">
             <template #default="scope">
@@ -205,6 +207,9 @@
           ref="assignmentLabelsDom"
           :creatorGroupOptions="creatorGroupOptions"
           :step="step"
+          :preset-count="assignCount"
+          :preset-record-ids="assignRecordIds"
+          :preset-records="selectedRows.length ? selectedRows : tableData"
         >
         </assignmentLabels>
       </div>
@@ -641,7 +646,26 @@ const handleCheckedCitiesChange = (value) => {
   isIndeterminate.value = checkedCount > 0 && checkedCount < statusOption.length
 }
 const assignmentLabelsDialog = ref(false)
+// 分配标注：勾选优先，未勾选时按当前筛选结果全选；单次最多 1000 份
+const ASSIGN_LIMIT = 1000
+const selectedRows = ref([])
+const assignCount = ref(0)
+const assignRecordIds = ref([])
+const handleSelectionChange = (rows) => {
+  selectedRows.value = rows || []
+}
 const handleAssignmentLabels = () => {
+  const count = selectedRows.value.length || total.value
+  if (!count) {
+    ElMessage.warning('当前筛选结果为空，请调整条件后再分配')
+    return
+  }
+  if (count > ASSIGN_LIMIT) {
+    ElMessage.error('单次任务分配最多选择1000份文件')
+    return
+  }
+  assignCount.value = count
+  assignRecordIds.value = selectedRows.value.map(row => row.id)
   step.value = 1
   assignmentLabelsDialog.value = true
 }

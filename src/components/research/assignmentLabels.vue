@@ -54,6 +54,11 @@
             </el-select>
           </el-form-item>
         </el-form>
+        <!-- 本次分配范围提示：来自文件列表的筛选结果 -->
+        <div class="assignSummary">
+          <span class="summaryMain">本次任务共筛选出 <em>{{ assignTotal }}</em> 份文件</span>
+          <span class="summaryHint">{{ props.presetRecordIds.length ? `已勾选 ${props.presetRecordIds.length} 份` : '未勾选文件时默认全选筛选结果' }}</span>
+        </div>
         <div class="searchContainer">
           <el-button class="searchBtn" @click="handelSearch">筛 选</el-button>
         </div>
@@ -81,8 +86,8 @@
       </template>
       <template v-if="step===2">
         <div class="targetUserSelect">
-          <div class="text">共筛选出病历</div>
-          <div class="num">{{ pageResult.total+'份' }}</div>
+          <div class="text">本次任务共筛选出</div>
+          <div class="num">{{ assignTotal + ' 份文件' }}</div>
           <el-select v-model="targetUserIds" placeholder="请选择分配人员" class="selectTargetUserId">
             <el-option
               v-for="(item) in assignPersonnel"
@@ -125,6 +130,21 @@ const props = defineProps({
   step: {
     type: Number,
     default: 1
+  },
+  // 文件列表筛选出的文件数（未勾选时=全部筛选结果）
+  presetCount: {
+    type: Number,
+    default: 0
+  },
+  // 文件列表里勾选的文件 ID（为空表示全选筛选结果）
+  presetRecordIds: {
+    type: Array,
+    default: () => []
+  },
+  // 文件列表当前的筛选结果，用于在弹窗内预览
+  presetRecords: {
+    type: Array,
+    default: () => []
   }
 })
 const steps = ref([
@@ -151,6 +171,8 @@ const statusOption = [
 ]
 const getStatusConfig = (status) => lodash.find(statusOption, { value: status })
 const isSearch = ref(false)
+// 分配范围：优先用文件列表勾选/筛选结果，弹窗内重新筛选则以表格总数为准
+const assignTotal = computed(() => pageResult.value.total || props.presetCount || 0)
 const handelSearch = () => {
   isSearch.value = true
   initData()
@@ -327,6 +349,14 @@ const getGroupOptionsFn = () => {
 const verificationTotal = ref(0)
 const verificationFn = async() => {
   if (props.step === 1) {
+    // 文件列表已给出分配范围：只校验数量上限，不再重复查接口
+    if (props.presetCount) {
+      if (props.presetCount > 1000) {
+        ElMessage.error('单次任务分配最多选择1000份文件')
+        return false
+      }
+      return true
+    }
     verificationTotal.value = 0
     try {
       const res = await getTableData(1)
@@ -351,6 +381,8 @@ const verificationFn = async() => {
       try {
         const res = await saveAllocationRules({
           queryAO: { ...rest },
+          // 勾选了具体文件就只分配这些，未勾选走筛选条件全选
+          recordIds: props.presetRecordIds.length ? props.presetRecordIds : undefined,
           targetUserIds: [targetUserIds.value]
         })
         if (res.code === 10000) {
@@ -427,8 +459,16 @@ const getAngencyAndDepartmentTreeListFn = () => {
 onMounted(() => {
   getAllIdsFn()
   getGroupOptionsFn()
-  initData()
   getAngencyAndDepartmentTreeListFn()
+  // 文件列表已筛选/勾选过：直接用它作为本次分配范围，不再重复请求
+  if (props.presetRecords.length) {
+    tableData.value = props.presetRecords.map((item, index) => ({ ...item, _rowKey: `${item.id}-${index}` }))
+    pageResult.value.total = props.presetCount || props.presetRecords.length
+    pageResult.value.maxPage = Math.ceil(pageResult.value.total / pageResult.value.pageSize) || 1
+    isSearch.value = true
+  } else {
+    initData()
+  }
 })
 
 defineExpose({
@@ -593,7 +633,36 @@ defineExpose({
       background: #04a273;
     }
   }
-  .targetUserSelect {
+  // 本次分配范围提示
+.assignSummary {
+  display: flex;
+  align-items: center;
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid #e2ebff;
+  border-radius: 8px;
+  background: #f4f8ff;
+  gap: 10px;
+
+  .summaryMain {
+    font-size: 13px;
+    color: #2b3852;
+
+    em {
+      margin: 0 2px;
+      font-style: normal;
+      font-weight: 600;
+      color: #3670f8;
+    }
+  }
+
+  .summaryHint {
+    font-size: 12px;
+    color: #8b98b0;
+  }
+}
+
+.targetUserSelect {
     display: flex;
     flex-direction: column;
     margin-top: 32px;

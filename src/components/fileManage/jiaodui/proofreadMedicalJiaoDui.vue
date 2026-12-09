@@ -5,10 +5,19 @@
     <div class="viewContent">
       <header class="pdfHeader" @wheel.stop>
         <div class="goBack">
-          <p @click="goBack">
+          <p class="backIcon" @click="goBack">
             <i class="iconfont icon-zuo"></i>
-            <span>返回</span>
           </p>
+          <!-- 三级面包屑：列表 / 上一步 / 标注详情，前两级可点击返回 -->
+          <nav class="pageCrumb">
+            <template v-for="(crumb, index) in crumbs" :key="crumb.label">
+              <span
+                class="crumbItem"
+                :class="{ 'is-link': !!crumb.to }"
+                @click="crumb.to && router.push(crumb.to)">{{ crumb.label }}</span>
+              <span v-if="index < crumbs.length - 1" class="crumbSep">/</span>
+            </template>
+          </nav>
           <div class="item item1">
             <span class="title">文件编号：</span>
             <span class="value">{{info?.id || '-'}}</span>
@@ -321,7 +330,7 @@
 
     <!-- 右上角悬浮广告位：贴屏幕顶边，悬浮于页面之上，点击跳转官网 -->
     <Teleport to="body">
-      <div v-if="adVisible" class="ad-float" @click="handleAdClick">
+      <div v-if="adVisible && !isAdminPlatform" class="ad-float" @click="handleAdClick">
         <img class="ad-img" :src="adImage" alt="广告" />
         <span class="ad-tag">广告</span>
         <span class="ad-close" title="关闭广告" @click.stop="adVisible = false">×</span>
@@ -388,6 +397,7 @@ const adSetting = getSystemConfig()
 const activeAd = pickVisibleAd(adSetting)
 const adImage = activeAd && activeAd.image ? activeAd.image : adBanner
 const adLink = activeAd && activeAd.link ? activeAd.link : AD_LINK
+// 广告位只在专家端展示，管理后台不展示（配置里开着也不显示）
 const adVisible = ref(adSetting.adEnabled)
 const handleAdClick = () => {
   window.open(adLink, '_blank', 'noopener,noreferrer')
@@ -408,6 +418,33 @@ const isDemoView = computed(() => {
   return false
 })
 const isRecordView = computed(() => Boolean(routeRecordId.value || recordIdStore.value))
+// 面包屑：专家端 个人首页/标注工作台/标注详情；管理端 标注项目管理/任务详情/标注详情
+const crumbs = computed(() => {
+  const backTo = String(route.query.backTo || '')
+  if (isAdminPlatform.value) {
+    const list = [{ label: '标注项目管理', to: { name: 'medicalRecordPool' }}]
+    if (backTo.includes('taskDetail')) {
+      list.push({
+        label: '任务详情',
+        to: {
+          name: 'taskDetail',
+          query: {
+            allocateId: route.query.backAllocateId || '',
+            taskStatus: route.query.backTaskStatus,
+            projectId: route.query.projectId
+          }
+        }
+      })
+    }
+    list.push({ label: '标注详情' })
+    return list
+  }
+  return [
+    { label: '个人首页', to: { name: 'expertWorkbench' }},
+    { label: '标注工作台', to: { name: 'medicalRecordProofreading' }},
+    { label: '标注详情' }
+  ]
+})
 // 标注次数与标注版本：专家端标注详情不再展示，仅管理后台审核时保留参考
 const isAdminPlatform = computed(() => currentPlatformRole() === 'admin')
 const showAnnotateMeta = computed(() => isRecordView.value && isAdminPlatform.value)

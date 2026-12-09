@@ -113,13 +113,17 @@
           @select="selectMenuItem"
           :key="isCollapse"
         >
-          <template v-for="item in menuList.filter(item => !item.meta?.independent)" :key="item.name">
-            <AsideComponent
-              v-show="!item.hidden"
-              :is-collapse="isCollapse"
-              :router-info="item"
-              :theme="theme"
-            />
+          <!-- 专家端一级导航按「工作区 / 个人中心」分组；管理后台保持平铺 -->
+          <template v-for="(group, gi) in navGroups" :key="'nav-group-' + gi">
+            <li v-if="group.title && !isCollapse" class="navGroupTitle">{{ group.title }}</li>
+            <template v-for="item in group.items" :key="item.name">
+              <AsideComponent
+                v-show="!item.hidden"
+                :is-collapse="isCollapse"
+                :router-info="item"
+                :theme="theme"
+              />
+            </template>
           </template>
         </el-menu>
         <!-- </transition> -->
@@ -264,6 +268,25 @@ const menuList = computed(() => {
 })
 const route = useRoute()
 const router = useRouter()
+
+// 专家端导航分组：工作区（个人首页 / 标注工作台 / 劳务结算）、个人中心（劳务签署）
+const EXPERT_NAV_GROUPS = [
+  { title: '工作区', names: ['expertWorkbench', 'medicalRecordProofreading', 'laborSettlement'] },
+  { title: '个人中心', names: ['laborSign'] }
+]
+const navGroups = computed(() => {
+  const items = (menuList.value || []).filter(item => !item.meta?.independent)
+  if (platformRole === 'admin') return [{ title: '', items }]
+  const groups = EXPERT_NAV_GROUPS.map(group => ({
+    title: group.title,
+    items: group.names.map(name => items.find(item => item.name === name)).filter(Boolean)
+  }))
+  // 未归入分组的一级菜单（如未入驻时的入驻审核）兜底放在后面，避免入口丢失
+  const used = new Set(groups.flatMap(group => group.items.map(item => item.name)))
+  const rest = items.filter(item => !used.has(item.name))
+  if (rest.length) groups.push({ title: '更多', items: rest })
+  return groups.filter(group => group.items.length)
+})
 const userStore = useUserStore()
 const menuFoldLogo = ref(userStore.platInfo.menuFoldLogo || projectLogo)
 const darkMenuFoldLogo = ref(userStore.platInfo.darkMenuFoldLogo || projectLogo)
@@ -793,6 +816,17 @@ const submitForm = async(formEl) => {
       @include scrollBarStyle();
     }
   }
+  // 一级导航分组标题
+  .navGroupTitle {
+    box-sizing: border-box;
+    padding: 14px 22px 6px;
+    list-style: none;
+    font-size: 12px;
+    color: var(--theme-text-3);
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
   .menuTitle {
     display: flex;
     align-items: center;

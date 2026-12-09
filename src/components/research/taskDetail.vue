@@ -3,6 +3,9 @@
     <div class="task-detail-header">
       <el-breadcrumb :separator-icon="ArrowRight" class="task-breadcrumb">
         <el-breadcrumb-item :to="{ name: 'medicalRecordPool' }">标注项目管理</el-breadcrumb-item>
+        <el-breadcrumb-item
+          v-if="route.query.projectId"
+          :to="{ name: 'projectDetail', query: { projectId: route.query.projectId } }">项目详情</el-breadcrumb-item>
         <el-breadcrumb-item>任务详情</el-breadcrumb-item>
       </el-breadcrumb>
       <el-button class="back-btn" @click="goBack">
