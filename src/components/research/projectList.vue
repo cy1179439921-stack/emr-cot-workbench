@@ -70,21 +70,36 @@
 
             <h3 class="dossierName" :title="item.name">{{ item.name }}</h3>
 
-            <div v-if="statsOf(item).total" class="dossierRuler">
-              <div class="rulerHead">
-                <p class="rulerFigures">
-                  <strong>{{ statsOf(item).done }}</strong>
-                  <span>/ {{ statsOf(item).total }} 份已标注</span>
-                </p>
-                <em class="rulerTimes">标注 {{ item.annotateTimes ?? 4 }} 次</em>
+            <!-- 项目统计：文件维度 2 项 + 任务维度 3 项 -->
+            <div class="dossierStats">
+              <div class="statsHead">
+                <span>项目统计</span>
+                <em>标注 {{ item.annotateTimes ?? 4 }} 次</em>
               </div>
-              <div class="rulerTrack">
-                <i class="rulerFill" :style="{ width: percentOf(item) + '%' }"></i>
+              <div class="statsGrid">
+                <div class="statItem">
+                  <span class="statLabel">总文件数</span>
+                  <strong class="statValue">{{ statsOf(item).total }}</strong>
+                </div>
+                <div class="statItem">
+                  <span class="statLabel">已完成文件</span>
+                  <strong class="statValue is-done">{{ statsOf(item).done }}</strong>
+                </div>
+                <div class="statItem">
+                  <span class="statLabel">总任务数</span>
+                  <strong class="statValue">{{ statsOf(item).taskTotal }}</strong>
+                </div>
+                <div class="statItem">
+                  <span class="statLabel">已完成任务</span>
+                  <strong class="statValue is-done">{{ statsOf(item).taskDone }}</strong>
+                </div>
+                <div class="statItem">
+                  <span class="statLabel">待审核任务</span>
+                  <strong class="statValue" :class="{ 'is-pending': statsOf(item).taskPendingAudit > 0 }">
+                    {{ statsOf(item).taskPendingAudit }}
+                  </strong>
+                </div>
               </div>
-            </div>
-            <div v-else class="dossierRuler isEmpty">
-              <p>尚未导入病历</p>
-              <em class="rulerTimes">标注 {{ item.annotateTimes ?? 4 }} 次</em>
             </div>
 
             <p class="dossierPlace">
@@ -241,11 +256,6 @@ const filteredProjects = computed(() => {
     return true
   })
 })
-
-const percentOf = (item) => {
-  const { done, total } = statsOf(item)
-  return total ? Math.round((done / total) * 100) : 0
-}
 
 // ===== 分页 =====
 const currentPage = ref(1)
@@ -578,71 +588,70 @@ const goDetail = (item) => {
   background: var(--theme-border);
 }
 
-// 进度量尺：一条 3px 细轨 + 一份分数
-.dossierRuler {
-  margin-top: 16px;
-}
-
-.rulerHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
-.rulerTimes {
-  flex: none;
-  font-style: normal;
-  font-size: 11.5px;
-  color: var(--theme-text-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.rulerFigures {
-  display: flex;
-  align-items: baseline;
-  margin: 0;
-  gap: 6px;
-
-  strong {
-    font-weight: 700;
-    font-size: 20px;
-    line-height: 24px;
-    color: var(--theme-text);
-    font-variant-numeric: tabular-nums;
-  }
-
-  span {
-    font-size: 11.5px;
-    color: var(--theme-text-3);
-  }
-}
-
-.rulerTrack {
-  height: 3px;
-  margin-top: 10px;
+// 项目统计：5 个字段，3 列网格 + 轻分隔
+.dossierStats {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
   background: var(--theme-fill);
 }
 
-.rulerFill {
-  display: block;
-  height: 100%;
-  background: var(--theme-primary);
-}
-
-.is-done .rulerFill {
-  background: #04a273;
-}
-
-.dossierRuler.isEmpty {
+.statsHead {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-top: 18px;
+  align-items: baseline;
+  margin-bottom: 10px;
 
-  p {
-    margin: 0;
+  span {
+    font-weight: 600;
     font-size: 12px;
+    color: var(--theme-text-2);
+  }
+
+  em {
+    flex: none;
+    font-style: normal;
+    font-size: 11.5px;
     color: var(--theme-text-3);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 8px;
+}
+
+.statItem {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+
+  .statLabel {
+    overflow: hidden;
+    font-size: 11px;
+    color: var(--theme-text-3);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .statValue {
+    font-weight: 700;
+    font-size: 17px;
+    line-height: 20px;
+    color: var(--theme-text);
+    font-variant-numeric: tabular-nums;
+
+    &.is-done {
+      color: #04a273;
+    }
+
+    &.is-pending {
+      color: #e08a1e;
+    }
   }
 }
 

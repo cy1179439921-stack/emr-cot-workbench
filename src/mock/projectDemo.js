@@ -1,7 +1,14 @@
 // ===================== 病历池 · 项目（演示数据 + 本地持久化） =====================
 // 病历池按「项目」组织：一个项目对应一批病历文件，项目详情里可导入/查看病历。
 // 演示环境把新建项目存在 localStorage，刷新不丢；真实接口接入时替换 load/save 即可。
-import { getDemoAllRecords, DEMO_TASKS } from '@/mock/proofreadDemo'
+import {
+  getDemoAllRecords,
+  DEMO_TASKS,
+  toAnnotateStatus,
+  computeTaskStatus,
+  getTaskStats,
+  TASK_STATUS
+} from '@/mock/proofreadDemo'
 import {
   buildProjectId,
   buildFileId,
@@ -291,10 +298,17 @@ export const resolveProjectStatus = (project) => {
 }
 
 // 卡片上的统计：病历总数 / 已标注完成数
+// 项目卡片统计：文件维度 + 任务维度
+//   总文件数 / 已完成文件数（标注状态=审核通过）
+//   总任务数 / 已完成任务数 / 包含待审核标注的任务数
 export const getProjectStats = (project) => {
   const records = getProjectRecords(project.projectId)
+  const tasks = getProjectTasks(project.projectId)
   return {
     total: records.length,
-    done: records.filter(item => [3, 5, 7, 8].includes(Number(item.proofreadStatus))).length
+    done: records.filter(item => toAnnotateStatus(item.proofreadStatus) === 5).length,
+    taskTotal: tasks.length,
+    taskDone: tasks.filter(task => computeTaskStatus(task.records) === TASK_STATUS.DONE).length,
+    taskPendingAudit: tasks.filter(task => getTaskStats(task.records).pendingAudit > 0).length
   }
 }

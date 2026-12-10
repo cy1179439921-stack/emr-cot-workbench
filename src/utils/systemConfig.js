@@ -18,6 +18,10 @@ export const DEFAULT_MIN_INTERVAL = 10
 export const DEFAULT_AUTO_SAVE_RANGES = PROOFREAD_STEPS.map(() => ({ min: 30, max: 40, minInterval: DEFAULT_MIN_INTERVAL }))
 // 每日校对上限默认值
 export const DEFAULT_DAILY_LIMIT = 50
+// 单次分配标注上限：默认 1000 份，可配置 0-10000
+export const DEFAULT_ASSIGN_LIMIT = 1000
+export const ASSIGN_LIMIT_MIN = 0
+export const ASSIGN_LIMIT_MAX = 10000
 // 自动保存时间取值范围（秒）
 export const AUTO_SAVE_MIN = 1
 export const AUTO_SAVE_MAX = 3600
@@ -50,7 +54,7 @@ const cookieDomain = () => {
   }
   return ''
 }
-const COOKIE_FIELDS = ['autoSaveRanges', 'dailyProofreadLimit', 'adEnabled', 'annotateTimeEnabled', 'annotateTime']
+const COOKIE_FIELDS = ['autoSaveRanges', 'dailyProofreadLimit', 'assignLimit', 'adEnabled', 'annotateTimeEnabled', 'annotateTime']
 
 // 生成空广告位（默认 1 条，最多 10 条）
 export const createEmptyAdSlots = (count = AD_MIN_COUNT) =>
@@ -103,6 +107,7 @@ const normalizeAnnotateTime = (value) => {
 const cloneDefaults = () => ({
   autoSaveRanges: DEFAULT_AUTO_SAVE_RANGES.map((item) => ({ ...item })),
   dailyProofreadLimit: DEFAULT_DAILY_LIMIT,
+  assignLimit: DEFAULT_ASSIGN_LIMIT,
   adEnabled: DEFAULT_AD_ENABLED,
   ads: createEmptyAdSlots(),
   annotateTimeEnabled: DEFAULT_ANNOTATE_TIME_ENABLED,
@@ -143,6 +148,13 @@ const normalizeRange = (range) => {
 const normalizeLimit = (value) => {
   const limit = Number(value)
   if (!Number.isInteger(limit) || limit < DAILY_LIMIT_MIN || limit > DAILY_LIMIT_MAX) return null
+  return limit
+}
+
+// 单次分配标注上限：整数 0-10000，非法值回落默认
+const normalizeAssignLimit = (value) => {
+  const limit = Number(value)
+  if (!Number.isInteger(limit) || limit < ASSIGN_LIMIT_MIN || limit > ASSIGN_LIMIT_MAX) return null
   return limit
 }
 
@@ -212,6 +224,8 @@ export function getSystemConfig() {
     }
     const limit = normalizeLimit(saved.dailyProofreadLimit)
     if (limit !== null) config.dailyProofreadLimit = limit
+    const assignLimit = normalizeAssignLimit(saved.assignLimit)
+    if (assignLimit !== null) config.assignLimit = assignLimit
     if (typeof saved.adEnabled === 'boolean') config.adEnabled = saved.adEnabled
     if (Array.isArray(saved.ads)) config.ads = normalizeAds(saved.ads)
     if (typeof saved.annotateTimeEnabled === 'boolean') config.annotateTimeEnabled = saved.annotateTimeEnabled

@@ -251,6 +251,7 @@ import { echartsToPx } from '@/utils/utils.js'
 import warningPng from '@/assets/warningPng.png'
 import { getProjectRecords, withCotIdsList } from '@/mock/projectDemo'
 import { emitter } from '@/utils/bus'
+import { getSystemConfig, DEFAULT_ASSIGN_LIMIT } from '@/utils/systemConfig'
 import { getDemoRecords, getDemoAllRecords, DEMO_USER_OPTIONS, FILE_DISPLAY_STATUS_OPTIONS, toFileDisplayStatus, toReviewStatus, toAnnotateStatus, ANNOTATE_STATUS_OPTIONS, ANNOTATE_STATUS_LABEL, ANNOTATE_STATUS_DOT, toVersionAnnotateStatus } from '@/mock/proofreadDemo'
 import { loadCotExportRecords } from '@/mock/cotExportData'
 const medicalRecordListStore = useMedicalRecordListStore()
@@ -654,8 +655,7 @@ const handleCheckedCitiesChange = (value) => {
   isIndeterminate.value = checkedCount > 0 && checkedCount < statusOption.length
 }
 const assignmentLabelsDialog = ref(false)
-// 分配标注：勾选优先，未勾选时按当前筛选结果全选；单次最多 1000 份
-const ASSIGN_LIMIT = 1000
+// 分配标注：勾选优先，未勾选时按当前筛选结果全选；上限取「配置管理」的单次分配标注上限
 const selectedRows = ref([])
 const assignCount = ref(0)
 const assignRecordIds = ref([])
@@ -668,8 +668,9 @@ const handleAssignmentLabels = () => {
     ElMessage.warning('当前筛选结果为空，请调整条件后再分配')
     return
   }
-  if (count > ASSIGN_LIMIT) {
-    ElMessage.error('单次任务分配最多选择1000份文件')
+  const assignLimit = Number(getSystemConfig()?.assignLimit ?? DEFAULT_ASSIGN_LIMIT)
+  if (count > assignLimit) {
+    ElMessage.error(`单次分配标注上限${assignLimit}份文件，请重新筛选`)
     return
   }
   assignCount.value = count

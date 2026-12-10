@@ -84,6 +84,7 @@
 import { ref, computed, onMounted, defineProps, defineExpose } from 'vue'
 import { getGroupOptions, saveAllocationRules } from '@/api/api_proofread'
 import { DEMO_ANNOTATORS } from '@/mock/proofreadDemo'
+import { getSystemConfig, DEFAULT_ASSIGN_LIMIT } from '@/utils/systemConfig'
 import { ElMessage } from 'element-plus'
 
 const props = defineProps({
@@ -193,8 +194,10 @@ const verificationFn = async() => {
     ElMessage.warning('该标注人已完成本次范围内全部文件的标注，暂无可分配文件')
     return false
   }
-  if (eligible.length > 1000) {
-    ElMessage.error('单次任务分配最多选择1000份文件')
+  // 单次分配上限来自「配置管理」，超出时要求重新筛选
+  const assignLimit = Number(getSystemConfig()?.assignLimit ?? DEFAULT_ASSIGN_LIMIT)
+  if (eligible.length > assignLimit) {
+    ElMessage.error(`单次分配标注上限${assignLimit}份文件，请重新筛选`)
     return false
   }
   try {

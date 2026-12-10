@@ -4,7 +4,7 @@
       <div class="pageHead">
         <div class="pageHeadText">
           <h2 class="pageTitle">配置管理</h2>
-          <p class="pageDesc">统一设置校对流程的自动保存节奏、每日工作量上限与详情页广告位，保存后立即生效。</p>
+          <p class="pageDesc">统一设置校对流程的自动保存节奏、每日工作量与分配上限、详情页广告位，保存后立即生效。</p>
         </div>
         <span class="modeTag" :class="{ 'is-editing': isEditing }">{{ isEditing ? '编辑态' : '查看态' }}</span>
       </div>
@@ -126,6 +126,38 @@
           <div class="cardTip">
             <el-icon class="tipIcon"><InfoFilled /></el-icon>
             <span>请填写 0-1000 的正整数，填写 0 表示不限制每日校对份数。</span>
+          </div>
+        </section>
+
+        <section class="configCard">
+          <header class="cardHead">
+            <div class="cardHeadMain">
+              <h3 class="cardTitle">单次分配标注上限</h3>
+              <p class="cardDesc">在项目详情分配标注时校验，单次分配的文件数不能超过此上限。</p>
+            </div>
+          </header>
+          <div class="stepList single">
+            <div class="stepRow">
+              <div class="stepInfo">
+                <span class="stepName">单次可分配份数</span>
+              </div>
+              <div class="stepRange">
+                <el-input-number
+                  v-model="formData.assignLimit"
+                  class="limitInput"
+                  :min="ASSIGN_LIMIT_MIN"
+                  :max="ASSIGN_LIMIT_MAX"
+                  :precision="0"
+                  :controls="false"
+                  placeholder="请填写内容"
+                />
+                <span class="rangeUnit">份 / 次</span>
+              </div>
+            </div>
+          </div>
+          <div class="cardTip">
+            <el-icon class="tipIcon"><InfoFilled /></el-icon>
+            <span>默认 1000，可填 0-10000 的整数；分配时超过上限会提示重新筛选。</span>
           </div>
         </section>
 
@@ -304,6 +336,9 @@ import {
   AUTO_SAVE_MAX,
   DAILY_LIMIT_MIN,
   DAILY_LIMIT_MAX,
+  DEFAULT_ASSIGN_LIMIT,
+  ASSIGN_LIMIT_MIN,
+  ASSIGN_LIMIT_MAX,
   DEFAULT_AUTO_SAVE_RANGES,
   MIN_INTERVAL_MIN,
   MIN_INTERVAL_MAX,
@@ -338,6 +373,7 @@ const uploadingIndex = ref(-1)
 const applyDefault = () => {
   formData.autoSaveRanges = DEFAULT_AUTO_SAVE_RANGES.map((item) => ({ ...item }))
   formData.dailyProofreadLimit = DEFAULT_DAILY_LIMIT
+  formData.assignLimit = DEFAULT_ASSIGN_LIMIT
   formData.adEnabled = DEFAULT_AD_ENABLED
   formData.ads = createEmptyAdSlots()
   formData.annotateTimeEnabled = DEFAULT_ANNOTATE_TIME_ENABLED
@@ -571,6 +607,15 @@ const validateForm = () => {
       return false
     }
   }
+  const assignLimit = formData.assignLimit
+  if (assignLimit === null || assignLimit === undefined || assignLimit === '') {
+    ElMessage.error('请填写单次分配标注上限')
+    return false
+  }
+  if (!Number.isInteger(Number(assignLimit)) || Number(assignLimit) < ASSIGN_LIMIT_MIN || Number(assignLimit) > ASSIGN_LIMIT_MAX) {
+    ElMessage.error(`单次分配标注上限需为 ${ASSIGN_LIMIT_MIN}-${ASSIGN_LIMIT_MAX} 的整数`)
+    return false
+  }
   const limit = formData.dailyProofreadLimit
   if (limit === null || limit === undefined) {
     ElMessage.error('请填写每日校对上限')
@@ -590,6 +635,7 @@ const persistConfig = () => {
     saveSystemConfig({
       autoSaveRanges: formData.autoSaveRanges.map((item) => ({ min: item.min, max: item.max, minInterval: item.minInterval })),
       dailyProofreadLimit: formData.dailyProofreadLimit,
+      assignLimit: Number(formData.assignLimit),
       ...buildAdPayload(),
       ...buildAnnotateTimePayload()
     })
@@ -619,7 +665,7 @@ const handleSave = () => {
 const handleReset = async () => {
   try {
     await ElMessageBox.confirm(
-      '恢复默认后，自动保存时间将重置为 30-40s，每日校对上限重置为默认值，广告配置清空为 1 条，标注时间范围恢复为工作日 17:00-21:00，是否继续？',
+      '恢复默认后，自动保存时间将重置为 30-40s，每日校对上限与单次分配上限重置为默认值，广告配置清空为 1 条，标注时间范围恢复为工作日 17:00-21:00，是否继续？',
       '恢复默认',
       {
         confirmButtonText: '恢复默认',
