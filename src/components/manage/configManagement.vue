@@ -1,322 +1,344 @@
 <template>
   <div class="configManage">
-    <div class="configInner">
-      <div class="pageHead">
-        <div class="pageHeadText">
-          <h2 class="pageTitle">配置管理</h2>
-          <p class="pageDesc">统一设置校对流程的自动保存节奏、每日工作量与分配上限、详情页广告位，保存后立即生效。</p>
-        </div>
-        <span class="modeTag" :class="{ 'is-editing': isEditing }">{{ isEditing ? '编辑态' : '查看态' }}</span>
-      </div>
-      <!-- 发版通知：开启后两端顶部循环滚动展示 -->
-      <section class="configCard releaseCard">
-        <header class="cardHead">
-          <div class="cardHeadMain">
-            <h3 class="cardTitle">发版通知</h3>
-            <p class="cardDesc">
-              开启后，专家端与管理后台顶部会循环滚动这条提示，提醒大家发版与停机时间，避免在窗口期操作。
-            </p>
-          </div>
-          <div class="adSwitch">
-            <span class="switchLabel">顶部展示</span>
-            <el-switch v-model="releaseNotice.enabled" @change="handleReleaseNoticeChange" />
-          </div>
-        </header>
-        <div class="releaseBody">
-          <el-input
-            v-model="releaseNotice.text"
-            class="releaseInput"
-            :maxlength="RELEASE_NOTICE_MAX"
-            show-word-limit
-            clearable
-            placeholder="例如：预计 2026年2月12日 20:00-22:00 暂停使用，请提前保存当前工作"
-            @input="handleReleaseTextInput"
-          />
-          <p class="releaseHint">
-            建议写明「日期 + 起止时间 + 影响范围」；开启后两端顶部循环展示，关闭立即隐藏。
-          </p>
-        </div>
-      </section>
-
-      <div class="configForm" :class="{ 'is-view': !isEditing }">
-        <section class="configCard">
-          <header class="cardHead">
-            <div class="cardHeadMain">
-              <h3 class="cardTitle">自动保存时间</h3>
-              <p class="cardDesc">按 N 阶段分别设置「最低保存时间」与自动保存的时间范围，共 5 个阶段，单位为秒（s）。最低保存时间需小于自动保存起始时间。</p>
-            </div>
-            <span class="cardTag">单位：s</span>
-          </header>
-          <div class="stepList">
-            <div class="stepRow" v-for="(stepItem, index) in PROOFREAD_STEPS" :key="stepItem.key">
-              <div class="stepInfo">
-                <span class="stepBadge">{{ stepItem.label }}</span>
-                <span class="stepName">{{ stepItem.name }}</span>
-              </div>
-              <div class="stepInterval">
-                <span class="fieldLabel">最低保存</span>
-                <el-input-number
-                  v-model="formData.autoSaveRanges[index].minInterval"
-                  class="intervalInput"
-                  :min="MIN_INTERVAL_MIN"
-                  :max="MIN_INTERVAL_MAX"
-                  :precision="0"
-                  :controls="false"
-                  placeholder="最低"
-                />
-                <span class="rangeUnit">s</span>
-              </div>
-              <div class="stepRange">
-                <span class="fieldLabel">自动保存范围</span>
-                <el-input-number
-                  v-model="formData.autoSaveRanges[index].min"
-                  class="numInput"
-                  :min="AUTO_SAVE_MIN"
-                  :max="AUTO_SAVE_MAX"
-                  :precision="0"
-                  :controls="false"
-                  placeholder="起始"
-                />
-                <span class="rangeSplit">-</span>
-                <el-input-number
-                  v-model="formData.autoSaveRanges[index].max"
-                  class="numInput"
-                  :min="AUTO_SAVE_MIN"
-                  :max="AUTO_SAVE_MAX"
-                  :precision="0"
-                  :controls="false"
-                  placeholder="结束"
-                />
-                <span class="rangeUnit">s</span>
-              </div>
-            </div>
-          </div>
-          <div class="cardTip">
-            <el-icon class="tipIcon"><InfoFilled /></el-icon>
-            <span>自动保存时间将在范围内随机生成。</span>
-          </div>
-        </section>
-
-        <section class="configCard">
-          <header class="cardHead">
-            <div class="cardHeadMain">
-              <h3 class="cardTitle">每日校对上限</h3>
-              <p class="cardDesc">限制每日可校对（提交）的病历份数，达到上限后当日不再派发新的校对任务。</p>
-            </div>
-          </header>
-          <div class="stepList single">
-            <div class="stepRow">
-              <div class="stepInfo">
-                <span class="stepName">每日可校对份数</span>
-              </div>
-              <div class="stepRange">
-                <el-input-number
-                  v-model="formData.dailyProofreadLimit"
-                  class="limitInput"
-                  :min="DAILY_LIMIT_MIN"
-                  :max="DAILY_LIMIT_MAX"
-                  :precision="0"
-                  :controls="false"
-                  placeholder="请填写内容"
-                />
-                <span class="rangeUnit">份 / 天</span>
-              </div>
-            </div>
-          </div>
-          <div class="cardTip">
-            <el-icon class="tipIcon"><InfoFilled /></el-icon>
-            <span>请填写 0-1000 的正整数，填写 0 表示不限制每日校对份数。</span>
-          </div>
-        </section>
-
-        <section class="configCard">
-          <header class="cardHead">
-            <div class="cardHeadMain">
-              <h3 class="cardTitle">单次分配标注上限</h3>
-              <p class="cardDesc">在项目详情分配标注时校验，单次分配的文件数不能超过此上限。</p>
-            </div>
-          </header>
-          <div class="stepList single">
-            <div class="stepRow">
-              <div class="stepInfo">
-                <span class="stepName">单次可分配份数</span>
-              </div>
-              <div class="stepRange">
-                <el-input-number
-                  v-model="formData.assignLimit"
-                  class="limitInput"
-                  :min="ASSIGN_LIMIT_MIN"
-                  :max="ASSIGN_LIMIT_MAX"
-                  :precision="0"
-                  :controls="false"
-                  placeholder="请填写内容"
-                />
-                <span class="rangeUnit">份 / 次</span>
-              </div>
-            </div>
-          </div>
-          <div class="cardTip">
-            <el-icon class="tipIcon"><InfoFilled /></el-icon>
-            <span>默认 1000，可填 0-10000 的整数；分配时超过上限会提示重新筛选。</span>
-          </div>
-        </section>
-
-        <section class="configCard">
-          <header class="cardHead">
-            <div class="cardHeadMain">
-              <h3 class="cardTitle">广告配置</h3>
-              <p class="cardDesc">
-                控制校对详情页右上角广告位是否展示。每条广告由一张图片和一个跳转链接组成，展示时从中随机取一条；最多可添加 {{ AD_SLOT_COUNT }} 条，至少保留 1 条。
-              </p>
-            </div>
-            <div class="adSwitch">
-              <span class="switchLabel">展示广告</span>
-              <el-switch v-model="formData.adEnabled" />
-            </div>
-          </header>
-          <div class="adPanel" :class="{ 'is-off': !formData.adEnabled }">
-            <div class="adRow" v-for="(ad, index) in formData.ads" :key="index">
-              <span class="adIndex">{{ index + 1 }}</span>
-              <div class="adThumb" :class="{ 'is-empty': !ad.image }" @click="chooseAdImage(index)">
-                <img v-if="ad.image" class="adThumbImg" :src="ad.image" alt="广告图片" />
-                <div v-else class="adThumbEmpty">
-                  <el-icon class="thumbIcon"><Plus /></el-icon>
-                  <span>上传图片</span>
-                </div>
-                <span v-if="ad.image" class="adThumbMask">更换</span>
-              </div>
-              <el-input
-                v-model="ad.link"
-                class="adLinkInput"
-                :disabled="!formData.adEnabled"
-                placeholder="请填写跳转链接，如 https://example.com"
-                clearable
-              />
-              <el-button
-                class="adClear"
-                text
-                :disabled="!formData.adEnabled || (!ad.image && !ad.link)"
-                @click="clearAd(index)"
-              >
-                清空
-              </el-button>
-              <el-button
-                class="adDelete"
-                text
-                :disabled="!formData.adEnabled || formData.ads.length <= AD_MIN_COUNT"
-                @click="removeAd(index)"
-              >
-                删除
-              </el-button>
-            </div>
-            <div class="adAddRow">
-              <el-button
-                class="adAddBtn"
-                :disabled="!formData.adEnabled || formData.ads.length >= AD_SLOT_COUNT"
-                @click="addAd"
-              >
-                <el-icon><Plus /></el-icon>
-                添加广告（{{ formData.ads.length }} / {{ AD_SLOT_COUNT }}）
-              </el-button>
-              <span v-if="formData.ads.length >= AD_SLOT_COUNT" class="adAddTip">已达到上限，删除一条后可继续添加</span>
-              <span v-else-if="formData.ads.length <= AD_MIN_COUNT" class="adAddTip">至少保留 1 条广告</span>
-            </div>
-            <input
-              ref="adFileInput"
-              class="adFileInput"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              @change="onAdFileChange"
-            />
-          </div>
-          <div class="cardTip">
-            <el-icon class="tipIcon"><InfoFilled /></el-icon>
-            <span>图片建议使用横版（约 8:3），单张不超过 {{ AD_IMAGE_MAX_MB }}MB，保存时会自动压缩；链接需以 http:// 或 https:// 开头。</span>
-          </div>
-        </section>
-
-        <section class="configCard">
-          <header class="cardHead">
-            <div class="cardHeadMain">
-              <h3 class="cardTitle">标注时间范围</h3>
-              <p class="cardDesc">
-                控制专家可以在什么时间段进入标注。按工作日与非工作日分别配置，24 小时制，每种最多配置 {{ ANNOTATE_MAX_RANGES }} 个时间段，例如工作日 17:00-21:00。
-              </p>
-            </div>
-            <div class="adSwitch">
-              <span class="switchLabel">启用限制</span>
-              <el-switch v-model="formData.annotateTimeEnabled" />
-            </div>
-          </header>
-          <div class="timePanel" :class="{ 'is-off': !formData.annotateTimeEnabled }">
-            <div
-              v-for="dayType in ANNOTATE_DAY_TYPES"
-              :key="dayType.key"
-              class="timeBlock"
+    <div class="configLayout">
+      <!-- 左侧锚点导航：与右侧内容联动，编辑态同样可跳转 -->
+      <aside class="configSide">
+        <h2 class="sideTitle">配置管理</h2>
+        <ul class="sideNav">
+          <li v-for="item in navItems" :key="item.key">
+            <button
+              type="button"
+              class="sideItem"
+              :class="{ 'is-active': activeSection === item.key }"
+              @click="scrollToSection(item.key)"
             >
-              <div class="timeBlockHead">
-                <div class="timeBlockTitle">
-                  <span class="timeBadge">{{ dayType.label }}</span>
-                  <span class="timeDesc">{{ dayType.desc }}</span>
-                </div>
-                <el-button
-                  class="timeAddBtn"
-                  text
-                  :disabled="!formData.annotateTimeEnabled || formData.annotateTime[dayType.key].length >= ANNOTATE_MAX_RANGES"
-                  @click="addTimeRange(dayType.key)"
-                >
-                  <el-icon><Plus /></el-icon>
-                  添加时间段
-                </el-button>
+              <i class="iconfont icon-duihao sideCheck"></i>
+              <span>{{ item.label }}</span>
+            </button>
+          </li>
+        </ul>
+      </aside>
+
+      <div class="configMain" ref="mainRef" @scroll.passive="onMainScroll">
+        <div class="configInner">
+          <div class="mainToolbar">
+            <span class="modeTag" :class="{ 'is-editing': isEditing }">{{ isEditing ? '编辑态' : '查看态' }}</span>
+          </div>
+
+          <!-- 发版通知：开启后两端顶部循环滚动展示（即时生效，不受查看态限制） -->
+          <section class="configCard" :ref="el => setSectionRef('release', el)">
+            <header class="cardHead">
+              <div class="cardHeadMain">
+                <h3 class="cardTitle">发版通知</h3>
+                <p class="cardDesc">
+                  开启后，专家端与管理后台顶部会循环滚动这条提示，提醒大家发版与停机时间，避免在窗口期操作。
+                </p>
               </div>
-              <div
-                v-for="(range, index) in formData.annotateTime[dayType.key]"
-                :key="index"
-                class="timeRow"
-              >
-                <span class="timeRowIndex">时段 {{ index + 1 }}</span>
-                <el-time-picker
-                  v-model="formData.annotateTime[dayType.key][index]"
-                  class="timePicker"
-                  is-range
-                  format="HH:mm"
-                  value-format="HH:mm"
-                  range-separator="-"
-                  start-placeholder="开始时间"
-                  end-placeholder="结束时间"
-                  :disabled="!formData.annotateTimeEnabled"
-                  :clearable="false"
-                />
-                <el-button
-                  class="timeDelete"
-                  text
-                  :disabled="!formData.annotateTimeEnabled"
-                  @click="removeTimeRange(dayType.key, index)"
-                >
-                  删除
-                </el-button>
+              <div class="headSwitch">
+                <span class="switchLabel">顶部展示</span>
+                <el-switch v-model="releaseNotice.enabled" @change="handleReleaseNoticeChange" />
               </div>
-              <div v-if="!formData.annotateTime[dayType.key].length" class="timeEmpty">
-                暂未设置，点击右上角「添加时间段」补充
-              </div>
+            </header>
+            <div class="releaseBody">
+              <el-input
+                v-model="releaseNotice.text"
+                class="releaseInput"
+                :maxlength="RELEASE_NOTICE_MAX"
+                show-word-limit
+                clearable
+                placeholder="例如：预计 2026年2月12日 20:00-22:00 暂停使用，请提前保存当前工作"
+                @input="handleReleaseTextInput"
+              />
+              <p class="releaseHint">建议写明「日期 + 起止时间 + 影响范围」；开启后两端顶部循环展示，关闭立即隐藏。</p>
             </div>
-          </div>
-          <div class="cardTip">
-            <el-icon class="tipIcon"><InfoFilled /></el-icon>
-            <span>关闭开关后不限制标注时间；开启时工作日至少保留 1 个时间段，开始时间需早于结束时间。</span>
-          </div>
-        </section>
+          </section>
 
+          <div class="configForm" :class="{ 'is-view': !isEditing }">
+            <section class="configCard" :ref="el => setSectionRef('autosave', el)">
+              <header class="cardHead">
+                <div class="cardHeadMain">
+                  <h3 class="cardTitle">自动保存时间</h3>
+                  <p class="cardDesc">按 N 阶段分别设置「最低保存时间」与自动保存的时间范围，共 5 个阶段，单位为秒（s）。最低保存时间需小于自动保存起始时间。</p>
+                </div>
+                <span class="cardTag">单位：s</span>
+              </header>
+              <div class="stepList">
+                <div class="stepRow" v-for="(stepItem, index) in PROOFREAD_STEPS" :key="stepItem.key">
+                  <div class="stepInfo">
+                    <span class="stepBadge">{{ stepItem.label }}</span>
+                    <span class="stepName">{{ stepItem.name }}</span>
+                  </div>
+                  <div class="stepInterval">
+                    <span class="fieldLabel">最低保存</span>
+                    <el-input-number
+                      v-model="formData.autoSaveRanges[index].minInterval"
+                      class="intervalInput"
+                      :min="MIN_INTERVAL_MIN"
+                      :max="MIN_INTERVAL_MAX"
+                      :precision="0"
+                      :controls="false"
+                      placeholder="最低"
+                    />
+                    <span class="rangeUnit">s</span>
+                  </div>
+                  <div class="stepRange">
+                    <span class="fieldLabel">自动保存范围</span>
+                    <el-input-number
+                      v-model="formData.autoSaveRanges[index].min"
+                      class="numInput"
+                      :min="AUTO_SAVE_MIN"
+                      :max="AUTO_SAVE_MAX"
+                      :precision="0"
+                      :controls="false"
+                      placeholder="起始"
+                    />
+                    <span class="rangeSplit">-</span>
+                    <el-input-number
+                      v-model="formData.autoSaveRanges[index].max"
+                      class="numInput"
+                      :min="AUTO_SAVE_MIN"
+                      :max="AUTO_SAVE_MAX"
+                      :precision="0"
+                      :controls="false"
+                      placeholder="结束"
+                    />
+                    <span class="rangeUnit">s</span>
+                  </div>
+                </div>
+              </div>
+              <div class="cardTip">
+                <el-icon class="tipIcon"><InfoFilled /></el-icon>
+                <span>自动保存时间将在范围内随机生成。</span>
+              </div>
+            </section>
+
+            <section class="configCard" :ref="el => setSectionRef('daily', el)">
+              <header class="cardHead">
+                <div class="cardHeadMain">
+                  <h3 class="cardTitle">每日校对上限</h3>
+                  <p class="cardDesc">限制每日可校对（提交）的病历份数，达到上限后当日不再派发新的校对任务。</p>
+                </div>
+              </header>
+              <div class="stepList single">
+                <div class="stepRow">
+                  <div class="stepInfo">
+                    <span class="stepName">每日可校对份数</span>
+                  </div>
+                  <div class="stepRange">
+                    <el-input-number
+                      v-model="formData.dailyProofreadLimit"
+                      class="limitInput"
+                      :min="DAILY_LIMIT_MIN"
+                      :max="DAILY_LIMIT_MAX"
+                      :precision="0"
+                      :controls="false"
+                      placeholder="请填写内容"
+                    />
+                    <span class="rangeUnit">份 / 天</span>
+                  </div>
+                </div>
+              </div>
+              <div class="cardTip">
+                <el-icon class="tipIcon"><InfoFilled /></el-icon>
+                <span>请填写 0-1000 的正整数，填写 0 表示不限制每日校对份数。</span>
+              </div>
+            </section>
+
+            <section class="configCard" :ref="el => setSectionRef('assign', el)">
+              <header class="cardHead">
+                <div class="cardHeadMain">
+                  <h3 class="cardTitle">单次分配标注上限</h3>
+                  <p class="cardDesc">在项目详情分配标注时校验，单次分配的文件数不能超过此上限。</p>
+                </div>
+              </header>
+              <div class="stepList single">
+                <div class="stepRow">
+                  <div class="stepInfo">
+                    <span class="stepName">单次可分配份数</span>
+                  </div>
+                  <div class="stepRange">
+                    <el-input-number
+                      v-model="formData.assignLimit"
+                      class="limitInput"
+                      :min="ASSIGN_LIMIT_MIN"
+                      :max="ASSIGN_LIMIT_MAX"
+                      :precision="0"
+                      :controls="false"
+                      placeholder="请填写内容"
+                    />
+                    <span class="rangeUnit">份 / 次</span>
+                  </div>
+                </div>
+              </div>
+              <div class="cardTip">
+                <el-icon class="tipIcon"><InfoFilled /></el-icon>
+                <span>默认 1000，可填 0-10000 的整数；分配时超过上限会提示重新筛选。</span>
+              </div>
+            </section>
+
+            <section class="configCard" :ref="el => setSectionRef('ad', el)">
+              <header class="cardHead">
+                <div class="cardHeadMain">
+                  <h3 class="cardTitle">广告配置</h3>
+                  <p class="cardDesc">
+                    控制校对详情页右上角广告位是否展示。每条广告由一张图片和一个跳转链接组成，展示时从中随机取一条。
+                  </p>
+                </div>
+                <div class="headSwitch">
+                  <span class="switchLabel">展示广告</span>
+                  <el-switch v-model="formData.adEnabled" />
+                </div>
+              </header>
+              <p class="adMeta">
+                广告素材 {{ formData.ads.length }} / {{ AD_SLOT_COUNT }} · PNG、JPG，尺寸：412×169，单张不超过 {{ AD_IMAGE_MAX_MB }} MB
+              </p>
+              <div class="adPanel" :class="{ 'is-off': !formData.adEnabled }">
+                <div class="adRow" v-for="(ad, index) in formData.ads" :key="index">
+                  <span class="adIndex">{{ String(index + 1).padStart(2, '0') }}</span>
+                  <div class="adThumb" :class="{ 'is-empty': !ad.image }" @click="chooseAdImage(index)">
+                    <img v-if="ad.image" class="adThumbImg" :src="ad.image" alt="广告图片" />
+                    <div v-else class="adThumbEmpty">
+                      <el-icon class="thumbIcon"><Plus /></el-icon>
+                      <span>上传图片</span>
+                    </div>
+                    <span v-if="ad.image" class="adThumbMask">更换</span>
+                  </div>
+                  <div class="adLinkField">
+                    <span class="adLinkLabel">点击跳转链接</span>
+                    <el-input
+                      v-model="ad.link"
+                      class="adLinkInput"
+                      :disabled="!formData.adEnabled"
+                      placeholder="https://example.com"
+                      clearable
+                    />
+                  </div>
+                  <div class="adActions">
+                    <el-button
+                      class="adClear"
+                      text
+                      :disabled="!formData.adEnabled || (!ad.image && !ad.link)"
+                      @click="clearAd(index)"
+                    >清空</el-button>
+                    <el-button
+                      class="adDelete"
+                      text
+                      :disabled="!formData.adEnabled || formData.ads.length <= AD_MIN_COUNT"
+                      @click="removeAd(index)"
+                    >删除</el-button>
+                  </div>
+                </div>
+                <div class="adAddRow">
+                  <el-button
+                    class="adAddBtn"
+                    :disabled="!formData.adEnabled || formData.ads.length >= AD_SLOT_COUNT"
+                    @click="addAd"
+                  >
+                    <el-icon><Plus /></el-icon>
+                    添加广告（{{ formData.ads.length }} / {{ AD_SLOT_COUNT }}）
+                  </el-button>
+                  <span v-if="formData.ads.length >= AD_SLOT_COUNT" class="adAddTip">已达到上限，删除一条后可继续添加</span>
+                  <span v-else-if="formData.ads.length <= AD_MIN_COUNT" class="adAddTip">至少保留 1 条广告</span>
+                </div>
+                <input
+                  ref="adFileInput"
+                  class="adFileInput"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  @change="onAdFileChange"
+                />
+              </div>
+              <div class="cardTip">
+                <el-icon class="tipIcon"><InfoFilled /></el-icon>
+                <span>图片建议使用横版（约 8:3），单张不超过 {{ AD_IMAGE_MAX_MB }}MB，保存时会自动压缩；链接需以 http:// 或 https:// 开头。</span>
+              </div>
+            </section>
+
+            <section class="configCard" :ref="el => setSectionRef('time', el)">
+              <header class="cardHead">
+                <div class="cardHeadMain">
+                  <h3 class="cardTitle">标注时间范围</h3>
+                  <p class="cardDesc">
+                    控制专家可以在什么时间段进入标注。按工作日与非工作日分别配置，24 小时制，每种最多配置 {{ ANNOTATE_MAX_RANGES }} 个时间段，例如工作日 17:00-21:00。
+                  </p>
+                </div>
+                <div class="headSwitch">
+                  <span class="switchLabel">启用限制</span>
+                  <el-switch v-model="formData.annotateTimeEnabled" />
+                </div>
+              </header>
+              <div class="timePanel" :class="{ 'is-off': !formData.annotateTimeEnabled }">
+                <div
+                  v-for="dayType in ANNOTATE_DAY_TYPES"
+                  :key="dayType.key"
+                  class="timeBlock"
+                >
+                  <div class="timeBlockHead">
+                    <div class="timeBlockTitle">
+                      <span class="timeBadge">{{ dayType.label }}</span>
+                      <span class="timeDesc">{{ dayType.desc }}</span>
+                    </div>
+                    <el-button
+                      class="timeAddBtn"
+                      text
+                      :disabled="!formData.annotateTimeEnabled || formData.annotateTime[dayType.key].length >= ANNOTATE_MAX_RANGES"
+                      @click="addTimeRange(dayType.key)"
+                    >
+                      <el-icon><Plus /></el-icon>
+                      添加时间段
+                    </el-button>
+                  </div>
+                  <div
+                    v-for="(range, index) in formData.annotateTime[dayType.key]"
+                    :key="index"
+                    class="timeRow"
+                  >
+                    <span class="timeRowIndex">时段 {{ index + 1 }}</span>
+                    <el-time-picker
+                      v-model="formData.annotateTime[dayType.key][index]"
+                      class="timePicker"
+                      is-range
+                      format="HH:mm"
+                      value-format="HH:mm"
+                      range-separator="-"
+                      start-placeholder="开始时间"
+                      end-placeholder="结束时间"
+                      :disabled="!formData.annotateTimeEnabled"
+                      :clearable="false"
+                    />
+                    <el-button
+                      class="timeDelete"
+                      text
+                      :disabled="!formData.annotateTimeEnabled"
+                      @click="removeTimeRange(dayType.key, index)"
+                    >删除</el-button>
+                  </div>
+                  <div v-if="!formData.annotateTime[dayType.key].length" class="timeEmpty">
+                    暂未设置，点击右上角「添加时间段」补充
+                  </div>
+                </div>
+              </div>
+              <div class="cardTip">
+                <el-icon class="tipIcon"><InfoFilled /></el-icon>
+                <span>关闭开关后不限制标注时间；开启时工作日至少保留 1 个时间段，开始时间需早于结束时间。</span>
+              </div>
+            </section>
+          </div>
+
+          <!-- 底部操作栏：贴在内容区底部，与设计稿一致居中 -->
+          <footer class="configFooter">
+            <template v-if="isEditing">
+              <el-button class="footBtn" @click="handleCancelEdit">取 消</el-button>
+              <el-button class="footBtn" @click="handleReset">恢复默认配置</el-button>
+              <el-button class="footBtn is-primary" type="primary" @click="handleSave">保 存</el-button>
+            </template>
+            <template v-else>
+              <el-button class="footBtn" @click="handleReset">恢复默认配置</el-button>
+              <el-button class="footBtn is-primary" type="primary" @click="startEdit">编 辑</el-button>
+            </template>
+          </footer>
+        </div>
       </div>
-
-      <footer class="configFooter">
-        <template v-if="isEditing">
-          <el-button @click="handleCancelEdit">取 消</el-button>
-          <el-button @click="handleReset">恢复默认</el-button>
-          <el-button type="primary" @click="handleSave">保 存</el-button>
-        </template>
-        <el-button v-else type="primary" @click="startEdit">编 辑</el-button>
-      </footer>
     </div>
   </div>
 </template>
@@ -327,7 +349,7 @@ export default {
 }
 </script>
 <script setup>
-import { reactive, ref, onMounted } from 'vue'
+import { reactive, ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { releaseNotice, saveReleaseNotice, reloadReleaseNotice, RELEASE_NOTICE_MAX } from '@/utils/releaseNotice'
 import {
@@ -361,6 +383,55 @@ import {
 // 发版通知可能是另一端（专家端）改的，进页面时读一次最新值
 onMounted(() => {
   reloadReleaseNotice()
+  nextTick(() => {
+    updateActiveSection()
+    mainRef.value?.addEventListener('scroll', onMainScroll, { passive: true })
+  })
+})
+
+// ===== 左侧锚点导航：滚动联动 =====
+const navItems = [
+  { key: 'release', label: '发版通知' },
+  { key: 'autosave', label: '自动保存时间' },
+  { key: 'daily', label: '每日上限' },
+  { key: 'assign', label: '标注次数' },
+  { key: 'ad', label: '广告配置' },
+  { key: 'time', label: '标注时间范围' }
+]
+const mainRef = ref(null)
+const activeSection = ref('release')
+const sectionRefs = {}
+
+const setSectionRef = (key, el) => {
+  if (el) sectionRefs[key] = el
+  else delete sectionRefs[key]
+}
+
+// 滚动时取「最后一个已滚过导航线」的区块为当前项
+const updateActiveSection = () => {
+  const container = mainRef.value
+  if (!container) return
+  const line = container.scrollTop + 80
+  let current = navItems[0].key
+  navItems.forEach(({ key }) => {
+    const el = sectionRefs[key]
+    if (el && el.offsetTop - container.offsetTop <= line) current = key
+  })
+  activeSection.value = current
+}
+
+const onMainScroll = () => updateActiveSection()
+
+const scrollToSection = (key) => {
+  const container = mainRef.value
+  const el = sectionRefs[key]
+  if (!container || !el) return
+  activeSection.value = key
+  container.scrollTo({ top: el.offsetTop - container.offsetTop - 12, behavior: 'smooth' })
+}
+
+onBeforeUnmount(() => {
+  mainRef.value?.removeEventListener('scroll', onMainScroll)
 })
 
 const formData = reactive(getSystemConfig())
@@ -683,401 +754,486 @@ const handleReset = async () => {
 </script>
 
 <style scoped lang="scss">
+// ===================== 配置管理：左侧锚点 + 右侧卡片（按设计稿） =====================
 .configManage {
   display: flex;
-  overflow: auto;
+  overflow: hidden;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 16px;
-  .configInner {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 900px;
-    margin: 0 auto;
+  background: var(--theme-bg);
+}
+
+.configLayout {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+// ---------- 左侧锚点导航 ----------
+.configSide {
+  overflow-y: auto;
+  flex: none;
+  box-sizing: border-box;
+  width: 208px;
+  padding: 22px 12px;
+  border-right: 1px solid var(--theme-border);
+  background: var(--theme-card);
+  @include scrollBarStyle;
+}
+
+.sideTitle {
+  margin: 0 0 14px;
+  padding: 0 10px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--theme-text);
+}
+
+.sideNav {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 2px;
+}
+
+.sideItem {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 13px;
+  color: var(--theme-text-2);
+  cursor: pointer;
+  text-align: left;
+  gap: 8px;
+  transition: background 0.2s, color 0.2s;
+
+  &:hover {
+    background: rgba(54, 112, 248, 0.05);
+    color: var(--theme-primary);
   }
-  .pageHead {
-    padding: 4px 2px 14px;
-    .pageTitle {
-      margin: 0;
-      padding: 0;
-      line-height: 24px;
-      font-weight: 500;
-      font-size: 18px;
-      color: var(--theme-text);
-    }
-    .pageDesc {
-      margin: 6px 0 0;
-      padding: 0;
-      line-height: 20px;
-      font-size: 13px;
-      color: var(--theme-text-3);
-    }
-  }
-  .releaseCard {
-    .releaseBody {
-      margin-top: 14px;
-    }
 
-    .releaseInput :deep(.el-input__wrapper) {
-      padding-right: 64px;
-    }
-
-    .releaseHint {
-      margin: 8px 0 0;
-      line-height: 18px;
-      font-size: 12px;
-      color: var(--theme-text-3);
-    }
+  &.is-active {
+    background: rgba(54, 112, 248, 0.09);
+    font-weight: 500;
+    color: var(--theme-primary);
   }
 
-  .configCard {
-    box-sizing: border-box;
-    width: 100%;
-    margin-bottom: 16px;
-    padding: 20px 24px 22px;
-    border-radius: 8px;
-    background-color: var(--theme-card);
+  .sideCheck {
+    flex: none;
+    font-size: 11px;
+    color: #04a273;
   }
-  .cardHead {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    .cardHeadMain {
-      flex: 1;
-      min-width: 0;
-    }
-    .cardTitle {
-      margin: 0;
-      padding: 0;
-      line-height: 22px;
-      font-weight: 500;
-      font-size: 16px;
-      color: var(--theme-text);
-    }
-    .cardDesc {
-      margin: 6px 0 0;
-      padding: 0;
-      line-height: 20px;
-      font-size: 13px;
-      color: var(--theme-text-3);
-    }
-    .cardTag {
-      flex-shrink: 0;
-      margin-left: 12px;
-      padding: 2px 10px;
-      border-radius: 10px;
-      background-color: var(--theme-primary-soft);
-      line-height: 18px;
-      font-size: 12px;
-      color: #6b7a94;
-    }
+}
+
+// ---------- 右侧内容 ----------
+.configMain {
+  overflow-y: auto;
+  flex: 1;
+  min-width: 0;
+  padding: 16px 24px 0;
+  @include scrollBarStyle;
+}
+
+.configInner {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1120px;
+  min-height: 100%;
+  margin: 0 auto;
+}
+
+.mainToolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+.modeTag {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(31, 42, 68, 0.06);
+  font-size: 11.5px;
+  color: var(--theme-text-3);
+
+  &.is-editing {
+    background: rgba(54, 112, 248, 0.1);
+    color: var(--theme-primary);
   }
-  .stepList {
-    margin-top: 18px;
-    border-top: 1px solid var(--theme-border);
-    &.single {
-      margin-top: 14px;
-      .stepName {
-        padding-left: 44px;
-      }
-    }
-    .stepRow {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-sizing: border-box;
-      height: 56px;
-      gap: 16px;
-      border-bottom: 1px solid var(--theme-border);
-      &:last-child {
-        border-bottom: none;
-      }
-    }
-    .stepInfo {
-      display: flex;
-      align-items: center;
-      margin-right: auto;
-      .stepBadge {
-        display: inline-flex;
-        justify-content: center;
-        align-items: center;
-        box-sizing: border-box;
-        width: 32px;
-        height: 22px;
-        border-radius: 4px;
-        background-color: var(--theme-primary-soft);
-        line-height: 22px;
-        font-weight: 500;
-        font-size: 12px;
-        color: var(--theme-primary);
-      }
-      .stepName {
-        margin-left: 12px;
-        line-height: 20px;
-        font-size: 14px;
-        color: #3d4a5c;
-      }
-    }
-    // 最低保存时间：放在自动保存范围左侧，单位与范围一致
-    .stepInterval {
-      display: flex;
-      align-items: center;
-      flex: none;
-      gap: 8px;
-    }
+}
 
-    // 两个字段的小标题，风格一致
-    .fieldLabel {
-      font-size: 12px;
-      color: var(--theme-text-3);
-      white-space: nowrap;
-    }
+// ---------- 卡片 ----------
+.configCard {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 20px 24px 18px;
+  border: 1px solid rgba(31, 42, 68, 0.05);
+  border-radius: 6px;
+  background: var(--theme-card);
+  box-shadow: 0 1px 2px rgba(31, 42, 68, 0.03);
+}
 
-    // 最低保存只填 0-1000，比范围输入框窄一点
-    :deep(.intervalInput) {
-      width: 72px;
+.cardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
 
-      .el-input__wrapper {
-        padding: 0 8px;
-      }
+  .cardHeadMain {
+    flex: 1;
+    min-width: 0;
+  }
 
-      .el-input__inner {
-        text-align: center;
-        font-size: 14px;
-      }
-    }
+  .cardTitle {
+    position: relative;
+    margin: 0;
+    padding-left: 12px;
+    line-height: 22px;
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--theme-text);
 
-    .stepRange {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-
-      .fieldLabel {
-        margin-right: 2px;
-      }
-
-      .rangeSplit {
-        margin: 0;
-        margin: 0 8px;
-        font-size: 14px;
-        color: #c0c6d1;
-      }
-      .rangeUnit {
-        margin-left: 10px;
-        line-height: 20px;
-        font-size: 13px;
-        color: var(--theme-text-3);
-      }
-      :deep(.numInput) {
-        width: 96px;
-        .el-input__wrapper {
-          padding: 0 10px;
-        }
-        .el-input__inner {
-          text-align: center;
-          font-size: 14px;
-        }
-      }
-      :deep(.limitInput) {
-        width: 120px;
-        .el-input__wrapper {
-          padding: 0 10px;
-        }
-        .el-input__inner {
-          text-align: center;
-          font-size: 14px;
-        }
-      }
+    // 标题左侧竖条
+    &::before {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      width: 3px;
+      height: 14px;
+      border-radius: 2px;
+      background: var(--theme-primary);
+      content: '';
     }
   }
-  .cardTip {
-    display: flex;
-    align-items: center;
-    margin-top: 16px;
-    padding: 9px 12px;
-    border-radius: 6px;
-    background-color: var(--theme-primary-soft);
-    line-height: 18px;
+
+  .cardDesc {
+    margin: 8px 0 0;
+    padding: 0;
+    line-height: 20px;
     font-size: 12.5px;
-    color: #5a6b87;
-    .tipIcon {
-      flex-shrink: 0;
-      margin-right: 6px;
-      font-size: 14px;
-      color: var(--theme-primary);
-    }
+    color: var(--theme-text-3);
   }
-  .adSwitch {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-    margin-left: 16px;
+
+  .cardTag {
+    flex: none;
     padding-top: 2px;
-    .switchLabel {
-      margin-right: 8px;
-      line-height: 20px;
-      font-size: 13px;
-      color: #3d4a5c;
-    }
+    font-size: 12px;
+    color: var(--theme-text-3);
   }
-  .adPanel {
-    margin-top: 14px;
-    border-top: 1px solid var(--theme-border);
-    &.is-off {
-      opacity: 0.55;
-    }
-    .adRow {
-      display: flex;
-      align-items: center;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--theme-border);
-      &:last-of-type {
-        border-bottom: none;
-      }
-    }
-    .adIndex {
-      flex-shrink: 0;
-      width: 30px;
-      line-height: 20px;
-      font-size: 13px;
-      color: var(--theme-text-3);
-    }
-    .adThumb {
-      overflow: hidden;
-      position: relative;
-      flex-shrink: 0;
-      box-sizing: border-box;
-      width: 132px;
-      height: 52px;
-      border: 1px dashed #d5dce8;
-      border-radius: 6px;
-      background-color: var(--theme-primary-soft);
-      cursor: pointer;
-      transition: border-color 0.2s, background-color 0.2s;
-      &:hover {
-        border-color: var(--theme-primary);
-        background-color: var(--theme-primary-soft);
-        .adThumbMask {
-          opacity: 1;
-        }
-      }
-      .adThumbImg {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-      .adThumbEmpty {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        width: 100%;
-        height: 100%;
-        line-height: 18px;
-        font-size: 12px;
-        color: var(--theme-text-3);
-        .thumbIcon {
-          margin-right: 4px;
-          font-size: 14px;
-        }
-      }
-      .adThumbMask {
-        display: flex;
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        justify-content: center;
-        align-items: center;
-        height: 18px;
-        background-color: rgba(8, 24, 60, 0.52);
-        opacity: 0;
-        line-height: 18px;
-        font-size: 12px;
-        color: #fff;
-        transition: opacity 0.2s;
-      }
-    }
-    .adLinkInput {
-      flex: 1;
-      margin: 0 12px;
-      :deep(.el-input__inner) {
-        font-size: 13px;
-      }
-    }
-    .adClear {
-      flex-shrink: 0;
-      font-size: 13px;
-    }
-    .adDelete {
-      flex-shrink: 0;
-      margin-left: 4px;
-      font-size: 13px;
-      color: #e15b52;
-    }
-    .adAddRow {
-      display: flex;
-      align-items: center;
-      padding-top: 14px;
-      gap: 12px;
+}
 
-      .adAddBtn {
-        height: 32px;
-        padding: 0 14px;
-        border: 1px dashed #b9cdf7;
-        border-radius: 6px;
-        background: var(--theme-primary-soft);
-        font-size: 13px;
-        color: var(--theme-primary);
+.headSwitch {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding-top: 2px;
+  gap: 8px;
 
-        &:hover {
-          border-color: var(--theme-primary);
-          background: var(--theme-primary-soft);
-        }
+  .switchLabel {
+    font-size: 12.5px;
+    color: var(--theme-text-2);
+  }
+}
 
-        &.is-disabled {
-          border-color: var(--theme-border);
-          background: var(--theme-primary-soft);
-          color: var(--theme-text-3);
-        }
-      }
+// ---------- 提示条 ----------
+.cardTip {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--theme-border);
+  border-radius: 4px;
+  background: rgba(54, 112, 248, 0.035);
+  font-size: 12.5px;
+  line-height: 19px;
+  color: var(--theme-text-3);
+  gap: 6px;
 
-      .adAddTip {
-        line-height: 20px;
-        font-size: 12px;
-        color: var(--theme-text-3);
-      }
-    }
-    .adFileInput {
-      display: none;
-    }
+  .tipIcon {
+    flex: none;
+    margin-top: 3px;
+    color: var(--theme-primary);
+  }
+}
+
+// ---------- 发版通知 ----------
+.releaseBody {
+  margin-top: 14px;
+
+  .releaseInput :deep(.el-input__wrapper) {
+    padding-right: 64px;
   }
 
-  /* 标注时间范围 */
-  .timePanel {
-    margin-top: 14px;
-    border-top: 1px solid var(--theme-border);
+  .releaseHint {
+    margin: 8px 0 0;
+    line-height: 18px;
+    font-size: 12px;
+    color: var(--theme-text-3);
+  }
+}
 
-    &.is-off {
-      opacity: 0.55;
-    }
+// ---------- 自动保存时间 ----------
+.stepList {
+  margin-top: 6px;
+}
+
+.stepRow {
+  display: flex;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--theme-border);
+  gap: 20px;
+
+  &:last-child {
+    border-bottom: 0;
   }
 
-  .timeBlock {
-    padding: 14px 0 6px;
-
-    &:not(:last-child) {
-      border-bottom: 1px dashed var(--theme-border);
-    }
-  }
-
-  .timeBlockHead {
+  .stepInfo {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
+    flex: none;
+    width: 150px;
+    gap: 8px;
   }
+
+  .stepBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 3px;
+    background: rgba(54, 112, 248, 0.1);
+    font-weight: 500;
+    font-size: 11px;
+    color: var(--theme-primary);
+  }
+
+  .stepName {
+    font-size: 13px;
+    color: var(--theme-text);
+  }
+
+  .stepInterval,
+  .stepRange {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fieldLabel {
+    font-size: 12px;
+    color: var(--theme-text-3);
+  }
+
+  .rangeUnit,
+  .rangeSplit {
+    font-size: 12px;
+    color: var(--theme-text-3);
+  }
+
+  .intervalInput {
+    width: 64px;
+  }
+
+  .numInput {
+    width: 72px;
+  }
+
+  .limitInput {
+    width: 120px;
+  }
+}
+
+// 单行配置（每日上限 / 分配上限）
+.stepList.single .stepRow {
+  border-bottom: 0;
+  padding: 12px 0 2px;
+
+  .stepInfo {
+    width: 150px;
+  }
+}
+
+// ---------- 广告配置 ----------
+.adMeta {
+  margin: 14px 0 2px;
+  font-size: 12px;
+  color: var(--theme-text-3);
+}
+
+.adPanel {
+  margin-top: 2px;
+
+  &.is-off {
+    opacity: 0.55;
+  }
+}
+
+.adRow {
+  display: grid;
+  align-items: end;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--theme-border);
+  grid-template-columns: 30px 96px minmax(0, 1fr) auto;
+  gap: 14px;
+
+  &:last-of-type {
+    border-bottom: 0;
+  }
+}
+
+.adIndex {
+  padding-bottom: 9px;
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--theme-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.adThumb {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 96px;
+  height: 46px;
+  border: 1px solid var(--theme-border);
+  border-radius: 4px;
+  background: rgba(31, 42, 68, 0.03);
+  cursor: pointer;
+
+  &.is-empty {
+    border-style: dashed;
+  }
+
+  .adThumbImg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .adThumbEmpty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-size: 11.5px;
+    color: var(--theme-text-3);
+    gap: 4px;
+  }
+
+  .thumbIcon {
+    font-size: 12px;
+  }
+
+  .adThumbMask {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.45);
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+    color: #fff;
+  }
+}
+
+.adLinkField {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 6px;
+
+  .adLinkLabel {
+    font-size: 12px;
+    color: var(--theme-text-3);
+  }
+
+  .adLinkInput {
+    width: 100%;
+  }
+}
+
+.adActions {
+  display: flex;
+  align-items: center;
+  padding-bottom: 4px;
+  gap: 2px;
+
+  .adClear,
+  .adDelete {
+    font-size: 12.5px;
+    color: var(--theme-text-3);
+  }
+
+  .adDelete:not(.is-disabled) {
+    &:hover {
+      color: #ff4e4e;
+    }
+  }
+}
+
+.adAddRow {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+  gap: 10px;
+
+  .adAddBtn {
+    height: 32px;
+    border-style: dashed;
+    font-size: 13px;
+  }
+
+  .adAddTip {
+    font-size: 12px;
+    color: var(--theme-text-3);
+  }
+}
+
+.adFileInput {
+  display: none;
+}
+
+// ---------- 标注时间范围 ----------
+.timePanel {
+  margin-top: 8px;
+
+  &.is-off {
+    opacity: 0.6;
+  }
+}
+
+.timeBlock {
+  padding: 12px 0 2px;
+
+  & + .timeBlock {
+    margin-top: 6px;
+    border-top: 1px dashed var(--theme-border);
+  }
+}
+
+.timeBlockHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 
   .timeBlockTitle {
     display: flex;
@@ -1089,112 +1245,136 @@ const handleReset = async () => {
     display: inline-flex;
     align-items: center;
     height: 22px;
-    padding: 0 10px;
-    border-radius: 11px;
-    background: var(--theme-primary-soft);
+    padding: 0 8px;
+    border: 1px solid rgba(54, 112, 248, 0.35);
+    border-radius: 3px;
+    background: rgba(54, 112, 248, 0.06);
     font-size: 12px;
     color: var(--theme-primary);
   }
 
   .timeDesc {
-    font-size: 12px;
+    font-size: 12.5px;
     color: var(--theme-text-3);
   }
 
   .timeAddBtn {
-    font-size: 13px;
-    color: var(--theme-primary);
-
-    &.is-disabled {
-      color: #b9c0cd;
-    }
-  }
-
-  .timeRow {
-    display: flex;
-    align-items: center;
-    margin-bottom: 10px;
-    gap: 12px;
-
-    .timeRowIndex {
-      flex-shrink: 0;
-      width: 52px;
-      font-size: 13px;
-      color: #6b7a94;
-    }
-
-    .timePicker {
-      width: 240px;
-    }
-
-    .timeDelete {
-      font-size: 13px;
-      color: #e15b52;
-    }
-  }
-
-  .timeEmpty {
-    padding: 10px 0 14px;
-    font-size: 13px;
-    color: var(--theme-text-3);
-  }
-  .configFooter {
-    display: flex;
-    position: sticky;
-    bottom: 0;
-    z-index: 8;
-    justify-content: flex-end;
-    align-items: center;
-    margin-top: 4px;
-    padding: 12px 0;
-    border-top: 1px solid var(--theme-border);
-    background: var(--theme-bg);
-    box-shadow: 0 -6px 16px rgba(31, 58, 105, 0.06);
-    .el-button {
-      min-width: 88px;
-    }
-  }
-}
-
-// 查看态 / 编辑态
-.pageHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-
-  .pageHeadText {
-    min-width: 0;
-  }
-
-  .modeTag {
     flex: none;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: #eef1f7;
-    font-size: 12px;
-    color: #7b8aa5;
+    font-size: 12.5px;
+    color: var(--theme-primary);
+  }
+}
 
-    &.is-editing {
-      background: #eef4ff;
-      color: #3670f8;
+.timeRow {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+  gap: 12px;
+
+  .timeRowIndex {
+    flex: none;
+    width: 52px;
+    font-size: 12.5px;
+    color: var(--theme-text-2);
+  }
+
+  .timePicker {
+    flex: 1;
+    max-width: 460px;
+  }
+
+  .timeDelete {
+    font-size: 12.5px;
+    color: var(--theme-text-3);
+
+    &:not(.is-disabled):hover {
+      color: #ff4e4e;
     }
   }
 }
 
-// 查看态：整块配置只读（不拦截滚动）
+.timeEmpty {
+  padding: 10px 0 4px;
+  font-size: 12.5px;
+  color: var(--theme-text-3);
+}
+
+// ---------- 查看态只读 ----------
 .configForm.is-view {
   pointer-events: none;
 
   :deep(.el-input__wrapper),
   :deep(.el-input-number),
   :deep(.el-textarea__inner) {
-    background: #f7f9fd;
-    box-shadow: 0 0 0 1px #eef2fa inset;
+    background: rgba(31, 42, 68, 0.02);
+    box-shadow: 0 0 0 1px var(--theme-border) inset;
   }
 
   :deep(.el-switch) {
-    opacity: 0.75;
+    opacity: 0.8;
+  }
+}
+
+// ---------- 底部操作栏 ----------
+.configFooter {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: auto;
+  padding: 14px 0 18px;
+  border-top: 1px solid var(--theme-border);
+  background: var(--theme-card);
+  gap: 12px;
+
+  .footBtn {
+    min-width: 128px;
+    height: 36px;
+    font-size: 13.5px;
+
+    &.is-primary {
+      min-width: 96px;
+      background: var(--theme-primary);
+      border-color: var(--theme-primary);
+      color: #fff;
+    }
+  }
+}
+
+// ---------- 窄屏：锚点导航收起为横向条 ----------
+@media (max-width: 1080px) {
+  .configLayout {
+    flex-direction: column;
+  }
+
+  .configSide {
+    overflow-x: auto;
+    width: 100%;
+    padding: 10px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--theme-border);
+  }
+
+  .sideTitle {
+    display: none;
+  }
+
+  .sideNav {
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .sideItem {
+    width: auto;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
+  .configMain {
+    padding: 12px 14px 0;
   }
 }
 </style>
