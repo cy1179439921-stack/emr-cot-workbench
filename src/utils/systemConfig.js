@@ -41,6 +41,15 @@ const STORAGE_KEY = 'cot-system-config'
 // 广告图是 base64，体积大不能进 cookie，只留在 localStorage。
 const COOKIE_KEY = 'cot_system_config'
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+// 线上专家端与管理后台是两个子域名（cot-annotation-review / cot-admin-review），
+// 配置要跨两端共享，cookie 必须写到共同父域；本地 localhost 保持 host-only。
+const cookieDomain = () => {
+  const host = window.location.hostname
+  if (host === 'app.workbuddy.host' || host.endsWith('.app.workbuddy.host')) {
+    return '; domain=.app.workbuddy.host'
+  }
+  return ''
+}
 const COOKIE_FIELDS = ['autoSaveRanges', 'dailyProofreadLimit', 'adEnabled', 'annotateTimeEnabled', 'annotateTime']
 
 // 生成空广告位（默认 1 条，最多 10 条）
@@ -157,7 +166,7 @@ const writeSharedConfig = (config) => {
     if (config[key] !== undefined) light[key] = config[key]
   })
   try {
-    document.cookie = `${COOKIE_KEY}=${encodeURIComponent(JSON.stringify(light))}; path=/; max-age=${COOKIE_MAX_AGE}`
+    document.cookie = `${COOKIE_KEY}=${encodeURIComponent(JSON.stringify(light))}; path=/; max-age=${COOKIE_MAX_AGE}${cookieDomain()}`
   } catch (e) {
     console.warn('[系统配置] cookie 共享失败，仅本端生效', e)
   }

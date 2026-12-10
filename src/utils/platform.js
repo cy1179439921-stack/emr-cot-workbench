@@ -1,6 +1,7 @@
 // ===================== 平台端别工具 =====================
 // 平台按使用角色拆分为专家端与管理后台。
-// 端别来源优先级：地址参数 ?platform=admin → 当前标签页会话 → 登录角色推断 → 专家端。
+// 端别来源优先级：管理端独立域名 → 地址参数 ?platform=admin → 本地 8081 端口
+// → 当前标签页会话 → 登录角色推断 → 专家端。
 //
 // 为什么用 sessionStorage 而不只存 localStorage：
 // 同一域名下多个标签页共享 localStorage，管理后台登录会覆盖专家端标签页的角色，
@@ -13,6 +14,10 @@ const ROLE_KEY = 'cot-login-role'
 // 本地管理后台固定端口：8081 进入即为管理端，无需再带 ?platform=admin
 // 两个端口属于不同 origin，localStorage 天然隔离，两端同时打开不会互相覆盖
 const ADMIN_PORTS = ['8081']
+// 线上管理后台使用独立域名（如 cot-admin-review.app.workbuddy.host）：
+// 域名命中即强制管理端，不依赖链接参数，也避免参数被删后落回专家端。
+// 两个域名属于不同 origin，localStorage / cookie / 缓存全部隔离，彻底不串端。
+const isAdminHost = (hostname = '') => /(^|[.-])admin([.-]|$)/.test(String(hostname || ''))
 
 // 当前登录角色；旧版本 'full'（全模块）统一按管理后台处理
 // 标签页会话优先，回落 localStorage 兼容历史数据
@@ -40,6 +45,11 @@ export const clearLoginRole = () => {
 
 // 解析当前标签页属于哪个端
 export const resolvePlatform = () => {
+  // 独立管理端域名优先级最高：该域名下只能是管理后台，参数无效
+  if (isAdminHost(window.location.hostname)) {
+    setPlatform('admin')
+    return 'admin'
+  }
   const fromQuery = new URLSearchParams(window.location.search).get('platform')
   if (fromQuery === 'admin' || fromQuery === 'expert') {
     setPlatform(fromQuery)

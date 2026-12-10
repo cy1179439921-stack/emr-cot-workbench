@@ -45,3 +45,6 @@ dist-prod/
 
 # 表格生成脚本的中间产物
 design/.*.ref/
+
+# 管理后台独立发布目录（构建产物，仅发版用）
+dist-admin
