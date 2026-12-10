@@ -180,39 +180,49 @@
     </template>
 
     <!-- 协议签署面板：左合同预览，右签署流程与常见问题 -->
-    <template v-else-if="!loading && !isPendingOrExpired">
+    <template v-else-if="!loading && !isPendingOnly">
       <div class="signLayout">
         <div class="signMain">
           <div class="contractCard">
+            <!-- 合同标题 + 行内操作：签署/驳回放在标题右侧 -->
             <div class="contractHead">
               <span class="contractBadge"><i class="iconfont icon-laowuhetongguanli" /></span>
-              <strong>{{ record.contractFile || '专家劳务合同' }}</strong>
-              <span class="contractExample">首页示例</span>
-            </div>
-
-            <!-- 协议预览：演示用正文，真实内容由后端合同文件驱动 -->
-            <div class="contractPreview">
-              <p class="previewTitle">劳务协议</p>
-              <p class="previewLine">甲方（委托方）：颐邦（北京）智能科技有限公司</p>
-              <p class="previewLine">统一社会信用代码：91110302MA01E78UXJ</p>
-              <p class="previewLine">注册地址：北京市北京经济技术开发区西环南路 18 号 A 幢 5 层 A527 室</p>
-              <p class="previewLine previewGap">乙方（专家服务方）：{{ record.doctorName || record.accountName || '—' }}</p>
-              <p class="previewLine">身份证号：{{ record.idNumber || '—' }}</p>
-              <p class="previewLine">联系电话：{{ record.reservedPhone || '—' }}</p>
-              <p class="previewLine previewGap">鉴于：</p>
-              <p class="previewLine previewText">甲方系医学人工智能研发及数据分析服务企业，因医学人工智能模型训练、医学数据处理医学知识库建设、数据质量控制等业务需要，拟委托具备医学专业背景的专家提供医学数据标注、医学专业审核、标注质量复核及相关咨询服务。</p>
-            </div>
-
-            <div class="contractFoot">
-              <el-button class="viewAgreementBtn" @click="viewAgreement">查看协议</el-button>
-              <template v-if="!isAgreementSigned">
-                <el-button class="btn-sign" @click="openSign" v-if="!needCheckPermission || hadPermissionList.includes('提交')">
+              <strong class="contractName">{{ record.contractFile || '专家劳务合同' }}</strong>
+              <div class="contractActions" v-if="!isAgreementSigned && contractStatus !== 'EXPIRED'">
+                <el-button
+                  class="btn-sign"
+                  type="primary"
+                  @click="openSign"
+                  v-if="!needCheckPermission || hadPermissionList.includes('提交')">
                   <i class="iconfont icon-qianshu"></i>签署协议
                 </el-button>
-                <el-button class="btn-reject" @click="rejectVisible = true" v-if="!needCheckPermission || hadPermissionList.includes('驳回签署')">
-                  <i class="iconfont icon-bohui"></i>驳回
+                <el-button
+                  class="btn-reject"
+                  @click="rejectVisible = true"
+                  v-if="!needCheckPermission || hadPermissionList.includes('驳回签署')">
+                  驳回
                 </el-button>
-              </template>
+              </div>
+            </div>
+
+            <p v-if="contractStatus === 'EXPIRED'" class="contractNotice">
+              签署链接已过期，当前展示的为合同模板，请联系项目管理员重新发起签署。
+            </p>
+
+            <!-- 待签署 / 已驳回 / 已过期：预览合同模板（带水印）；已签署：展示协议摘要 -->
+            <ContractPreview
+              v-if="showContractPreview"
+              :src="CONTRACT_TEMPLATE_SRC"
+              watermark="本合同仅供预览参考，以实际为准"
+              height="540px"
+            />
+
+            <div v-else class="contractDigest">
+              <p class="digestTitle">劳务协议（已签署）</p>
+              <p class="digestLine">签署方：{{ record.doctorName || record.accountName || '—' }}</p>
+              <p class="digestLine">协议文件：{{ record.contractFile || '专家劳务合同' }}</p>
+              <p class="digestLine">签署时间：{{ record.signedTime || record.operationTime || '—' }}</p>
+              <p class="digestLine digestNote">协议已签署完成，如需纸质版或盖章件，可联系项目负责人获取。</p>
             </div>
           </div>
         </div>
@@ -297,6 +307,7 @@ export default { name: 'LaborSign' }
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import EmptyState from '@/components/common/emptyState.vue'
+import ContractPreview from '@/components/cot/contractPreview.vue'
 import commonPreview from '@/components/common/commonPreview.vue'
 import {
   getLaborSignStatus,
@@ -373,13 +384,12 @@ const rejectReason = ref('')
 
 // ---- 计算属性 ----
 // PENDING / EXPIRED：隐藏主内容区，使用 EmptyState 覆盖
-const isPendingOrExpired = computed(() =>
-  contractStatus.value === CONTRACT_STATUS.PENDING ||
-  contractStatus.value === CONTRACT_STATUS.EXPIRED
-)
+// 待发起（PENDING）用空状态覆盖；已过期（EXPIRED）现在需要展示合同预览，
+// 不再走空状态，由下方「过期提示 + 预览」承载
+const isPendingOnly = computed(() => contractStatus.value === CONTRACT_STATUS.PENDING)
 
 // 步骤总状态：0=未加载不聚焦；1=资料填写进行中；2=第1步完成对号、第2步聚焦未完成；3=两步均完成对号
-// 说明：PENDING/EXPIRED 状态页面主内容区仍由 EmptyState 覆盖（见 isPendingOrExpired），
+// 说明：PENDING 状态页面主内容区由 EmptyState 覆盖（见 isPendingOnly），
 // 但顶部步骤条展示为「第1步对号完成、第2步聚焦未完成」
 const stepStatus = computed(() => {
   switch (contractStatus.value) {
@@ -421,6 +431,16 @@ const agreementDisplayStatus = computed(() => contractStatusDesc.value || '待�
 
 // 协议是否已签署
 const isAgreementSigned = computed(() => contractStatus.value === CONTRACT_STATUS.SIGNED)
+
+// 合同模板：打包在静态资源里，供待签署 / 已驳回 / 已过期时预览
+const CONTRACT_TEMPLATE_SRC = '/docs/labor-contract-template.pdf'
+// 需要展示合同预览的状态（已签署看摘要，未申请/待发起仍走空状态）
+const PREVIEW_STATUSES = [
+  CONTRACT_STATUS.INITIATED,
+  CONTRACT_STATUS.REJECTED,
+  CONTRACT_STATUS.EXPIRED
+]
+const showContractPreview = computed(() => PREVIEW_STATUSES.includes(contractStatus.value))
 
 // 签署流程：三步，签署完成后全部标记为已完成
 const signFlowSteps = computed(() => {
@@ -615,15 +635,6 @@ async function submitMaterial() {
 }
 
 // 查看按钮（SIGNED 状态）：跳转接口返回的签署文件链接 esignSignUrl
-function viewAgreement() {
-  const url = record.value.signUrl
-  if (!url) {
-    ElMessage.warning('签署链接还没生成，稍后再来看看')
-    return
-  }
-  window.open(url, '_blank')
-}
-
 // 签署按钮：跳转外部签署链接；演示环境没有外链时，确认后直接把状态置为已签署
 function openSign() {
   const url = record.value.signUrl
@@ -1502,6 +1513,7 @@ async function confirmReject() {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex: none;
     width: 30px;
     height: 30px;
     border-radius: 8px;
@@ -1513,63 +1525,89 @@ async function confirmReject() {
     }
   }
 
-  strong {
+  .contractName {
+    overflow: hidden;
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 14px;
+    color: #1f2a44;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // 签署 / 驳回：贴在标题右侧
+  .contractActions {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 8px;
+
+    .btn-sign,
+    .btn-reject {
+      height: 32px;
+      padding: 0 16px;
+      font-size: 13px;
+    }
+
+    .btn-reject {
+      border-color: #e3e9f4;
+      color: #5b6b85;
+
+      &:hover {
+        border-color: #ffc9c9;
+        color: #ff4e4e;
+        background: #fff8f8;
+      }
+    }
+
+    .iconfont {
+      margin-right: 4px;
+      font-size: 13px;
+    }
+  }
+}
+
+// 已过期提示条
+.contractNotice {
+  margin: 12px 18px 0;
+  padding: 8px 12px;
+  border: 1px solid #fde3c2;
+  border-radius: 6px;
+  background: #fffaf2;
+  font-size: 12.5px;
+  line-height: 19px;
+  color: #a9762f;
+}
+
+// 已签署：协议摘要（合同正文不再展示，避免与签署件混淆）
+.contractDigest {
+  margin: 16px 18px 20px;
+  padding: 20px 24px;
+  border: 1px solid #eef2fa;
+  border-radius: 8px;
+  background: #fbfcff;
+
+  .digestTitle {
+    margin: 0 0 12px;
     font-weight: 600;
     font-size: 14px;
     color: #1f2a44;
   }
 
-  .contractExample {
-    padding: 1px 8px;
-    border-radius: 3px;
-    background: #f2f5fa;
-    font-size: 11.5px;
-    color: #7b8aa5;
-  }
-}
-
-.contractPreview {
-  margin: 16px 18px;
-  padding: 28px 34px;
-  border: 1px solid #eef2fa;
-  background: #fbfcff;
-  font-family: "SimSun", "宋体", serif;
-
-  .previewTitle {
-    margin: 0 0 24px;
-    font-weight: 600;
-    font-size: 18px;
-    text-align: center;
-    color: #1f2a44;
-    letter-spacing: 2px;
-  }
-
-  .previewLine {
+  .digestLine {
     margin: 0 0 8px;
     font-size: 13px;
-    line-height: 24px;
+    line-height: 22px;
     color: #33415c;
-    text-align: left;
   }
 
-  .previewGap {
-    margin-top: 16px;
-  }
-
-  .previewText {
-    text-indent: 2em;
-    line-height: 26px;
-  }
-}
-
-.contractFoot {
-  display: flex;
-  justify-content: center;
-  padding: 8px 18px 20px;
-  gap: 12px;
-
-  .viewAgreementBtn {
-    min-width: 120px;
+  .digestNote {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed #e6ecf7;
+    font-size: 12.5px;
+    color: #8b98b0;
   }
 }
 
