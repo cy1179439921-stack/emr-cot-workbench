@@ -291,7 +291,7 @@ import { useUserStore } from '@/store/user'
 import { DEMO_USER } from '@/mock/demoUser'
 import textImg from '@/assets/textImg.png'
 import { WORKBENCH_PROGRESS, WORKBENCH_HISTORY } from '@/mock/demoModules'
-import { WORKBENCH_MESSAGES } from '@/mock/messageDemo'
+import { listMessages, markRead } from '@/utils/messageCenter'
 import { onboardingState, ONBOARDING_STATUS, ONBOARDING_STATUS_TEXT } from '@/utils/onboarding'
 import {
   getGreeting,
@@ -493,17 +493,27 @@ const profileSubText = computed(() => [
 ].filter(Boolean).join(' · '))
 
 // ============ 消息列表（演示数据） ============
-const messageList = ref(WORKBENCH_MESSAGES)
+// 首页只展示专家端最近 4 条消息
+const messageList = computed(() => listMessages('expert').slice(0, 4).map(item => ({
+  id: item.id,
+  type: item.type === '劳务结算' ? 'settle' : item.type === '劳务签署' ? 'sign' : 'task',
+  icon: item.type === '劳务结算' ? 'icon-jiesuan' : item.type === '劳务签署' ? 'icon-laowuhetongguanli' : 'icon-renwujindu',
+  title: item.title,
+  desc: `${item.body}${item.action ? `【${item.action}】` : ''}`,
+  time: item.time.slice(5, 16),
+  routeName: item.routeName
+})))
 
 function goSettlement() {
   router.push({ name: 'laborSettlement' })
 }
 
 function openMessages() {
-  ElMessage.info('消息中心正在建设中，后续会在这里汇总全部通知')
+  router.push({ name: 'messageCenter' }).catch(() => {})
 }
 
 function handleMessage(item) {
+  markRead(item.id)
   if (!item.routeName) {
     ElMessage.info('这条消息已处理，无更多操作')
     return

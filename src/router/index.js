@@ -109,6 +109,14 @@ const routes = [
         icon: 'icon-laowujiesuan',
         component: () => import('../components/cot/laborSettlement.vue')
       },
+      // 消息通知：两端共用同一页，专家端由顶栏铃铛、管理后台由侧栏底部进入
+      {
+        name: 'messageCenter',
+        path: '/messageCenter',
+        title: '消息通知',
+        type: 1,
+        component: () => import('../views/messageCenter.vue')
+      },
       // 标注项目管理：一级菜单，进入后即项目池；项目详情为隐藏子页
       {
         name: 'medicalRecordPool',

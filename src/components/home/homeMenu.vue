@@ -58,28 +58,11 @@
         >{{ item.label }}</button>
       </div>
 
-      <el-popover placement="bottom-end" :width="pxToRem(320)" popper-class="noticePanel" trigger="click">
-        <div class="noticeHead">
-          <span>消息通知</span>
-          <em>{{ messageList.length }} 条</em>
-        </div>
-        <ul class="noticeList">
-          <li v-for="item in messageList" :key="item.id" @click="handleMessage(item)">
-            <span class="noticeIcon" :class="'is-' + item.type"><i class="iconfont" :class="item.icon"></i></span>
-            <div class="noticeBody">
-              <p class="noticeTitle">【{{ item.title }}】</p>
-              <p class="noticeDesc">{{ item.desc }}</p>
-            </div>
-            <span class="noticeTime">{{ item.time }}</span>
-          </li>
-        </ul>
-        <template #reference>
-          <button class="tbIconBtn" type="button" title="消息通知">
-            <i class="iconfont icon-xiaoxi"></i>
-            <em v-if="messageList.length" class="tbBadge">{{ messageList.length }}</em>
-          </button>
-        </template>
-      </el-popover>
+      <!-- 消息通知：点击进入消息列表页 -->
+      <button class="tbIconBtn" type="button" title="消息通知" @click="goMessageCenter">
+        <i class="iconfont icon-xiaoxi"></i>
+        <em v-if="unreadTotal" class="tbBadge">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</em>
+      </button>
 
       <el-popover
         v-model:visible="userMenuVisible"
@@ -166,6 +149,22 @@
           </template>
         </template>
       </el-scrollbar>
+
+      <!-- 侧栏底部：消息通知与个人中心 -->
+      <div class="sideFoot">
+        <button type="button" class="sideFootItem" title="消息通知" @click="goMessageCenter">
+          <span class="footIconWrap">
+            <i class="iconfont icon-xiaoxi"></i>
+            <em v-if="unreadTotal" class="footBadge">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</em>
+          </span>
+          <span v-show="!isCollapse" class="footText">消息通知</span>
+        </button>
+        <button type="button" class="sideFootItem" title="个人中心" @click="profileDialogVisible = true">
+          <el-avatar :size="26" :src="userDefaultImg" class="footAvatar" />
+          <span v-show="!isCollapse" class="footText">{{ accountName }}</span>
+        </button>
+      </div>
+
       <!-- <div class="AILogo"><img src="../../assets/AI.png" @click="openAI"></div> -->
       <!-- <div class="AILogo" v-if="!userStore.needCheckPermission || userStore.allowedMenu.includes('/AI')">
         <div class="aiLogo-content" :class="{'isCollapse': isCollapse}" @click="openAI">
@@ -240,7 +239,7 @@ import { ElMessage } from 'element-plus'
 import { loginOut, changePassword } from '@/api/api_user'
 import { loginRouteByRole, currentPlatformRole } from '@/utils/platform'
 import { captureShareCode } from '@/utils/shareCode'
-import { WORKBENCH_MESSAGES } from '@/mock/messageDemo'
+import { unreadCount } from '@/utils/messageCenter'
 import AsideComponent from '@/components/home/AsideComponent.vue'
 import projectLogo from '@/assets/ebondlogo.png'
 import projectLogoName from '@/assets/ebondlogo2.png'
@@ -552,13 +551,14 @@ const pageTitle = computed(() => {
   return fromMenu?.title || route.meta?.title || '首页'
 })
 // 消息通知与首页消息列表同源
-const messageList = ref(WORKBENCH_MESSAGES)
-const handleMessage = (item) => {
-  if (!item?.routeName) {
-    ElMessage.info('这条消息已处理，无更多操作')
-    return
-  }
-  router.push({ name: item.routeName })
+// 侧栏底部展示账号名（与登录账号一致，演示环境展示 admin）
+const accountName = computed(() => localStorage.getItem('account') || userStore.username)
+
+// 未读数：铃铛与侧栏底部共用
+const unreadTotal = computed(() => unreadCount(platformRole === 'admin' ? 'admin' : 'expert'))
+const goMessageCenter = () => {
+  if (route.name === 'messageCenter') return
+  router.push({ name: 'messageCenter' }).catch(() => {})
 }
 const userOperationList = computed(() => {
   const list = []
@@ -1179,6 +1179,103 @@ const submitForm = async(formEl) => {
     height: 32px;
   }
 }
+// 侧栏：菜单区占满剩余高度，底部固定「消息通知 / 个人中心」
+.homeMenu {
+  > .el-scrollbar {
+    flex: 1;
+    min-height: 0;
+    height: auto !important;
+  }
+}
+
+.sideFoot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding: 8px 10px 12px;
+  border-top: 1px solid var(--theme-border);
+  gap: 4px;
+
+  .sideFootItem {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: 42px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 13.5px;
+    color: var(--theme-text-2);
+    cursor: pointer;
+    text-align: left;
+    gap: 10px;
+    transition: background 0.2s, color 0.2s;
+
+    &:hover {
+      background: rgba(54, 112, 248, 0.06);
+      color: var(--theme-primary);
+    }
+  }
+
+  .footIconWrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+
+    .iconfont {
+      font-size: 18px;
+    }
+  }
+
+  .footBadge {
+    position: absolute;
+    top: -5px;
+    right: -7px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: #ff4e4e;
+    font-style: normal;
+    font-size: 10.5px;
+    line-height: 16px;
+    text-align: center;
+    color: #fff;
+  }
+
+  .footAvatar {
+    flex: none;
+  }
+
+  .footText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// 收起为图标条时：底部入口只留图标，居中
+.homeDrawer.is-collapse {
+  .sideFoot {
+    padding: 8px 6px 12px;
+
+    .sideFootItem {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .footBadge {
+      right: -9px;
+    }
+  }
+}
+
 .el-overlay {
   .el-overlay-dialog {
     .changePasswordDialog {
