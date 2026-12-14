@@ -267,7 +267,6 @@ const statusOption = [
   { label: '待发起', value: 'PENDING', dotClass: 'statusDot1' },
   { label: '已发起待签署', value: 'INITIATED', dotClass: 'statusDot2' },
   { label: '已签署', value: 'SIGNED', dotClass: 'statusDot3' },
-  { label: '已驳回', value: 'REJECTED', dotClass: 'statusDot5' },
   { label: '已过期', value: 'EXPIRED', dotClass: 'statusDot4' }
 ]
 const getStatusConfig = (status) => statusOption.find(item => item.value === status)
@@ -297,16 +296,15 @@ const scrollTo = (href) => {
 }
 const signLoading = ref(false)
 
-// 可发起签署：待发起 / 已驳回 / 已过期（与列表口径一致）
+// 可发起签署：待发起 / 已过期（专家端已取消驳回，不再有「已驳回」状态）
 // 注意：needCheckPermission / hadPermissionList 是 ref，脚本里要取 .value
 const canLaunchSign = computed(() =>
-  ['PENDING', 'REJECTED', 'EXPIRED'].includes(infoObj.value.contractStatus) &&
+  ['PENDING', 'EXPIRED'].includes(infoObj.value.contractStatus) &&
   (!needCheckPermission.value || hadPermissionList.value.includes('发起劳务签署'))
 )
 const footerHint = computed(() => {
   const tips = {
     PENDING: '合同尚未发起签署，确认信息无误后可发起',
-    REJECTED: '专家已驳回，请核对信息后重新发起签署',
     EXPIRED: '签署链接已过期，需重新发起签署'
   }
   return tips[infoObj.value.contractStatus] || ''

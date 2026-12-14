@@ -114,10 +114,10 @@
             <el-table-column label="操作" fixed="right" :min-width="echartsToPx(150)">
               <template #default="scope">
                 <el-button type="primary" link @click="viewDetail(scope.row)">查看</el-button>
-                <template v-if="(scope.row.contractStatus==='PENDING'||scope.row.contractStatus==='REJECTED'||scope.row.contractStatus==='EXPIRED')&&(!needCheckPermission || hadPermissionList.includes('发起劳务签署'))">
+                <template v-if="(scope.row.contractStatus==='PENDING'||scope.row.contractStatus==='EXPIRED')&&(!needCheckPermission || hadPermissionList.includes('发起劳务签署'))">
                   <el-button type="primary" link @click="viewDetail(scope.row)">发起劳务签署</el-button>
                 </template>
-                <template v-if="(scope.row.contractStatus==='INITIATED'||scope.row.contractStatus==='SIGNED'||scope.row.contractStatus==='REJECTED')&&(!needCheckPermission || hadPermissionList.includes('下载'))">
+                <template v-if="(scope.row.contractStatus==='INITIATED'||scope.row.contractStatus==='SIGNED')&&(!needCheckPermission || hadPermissionList.includes('下载'))">
                   <el-button type="primary" link @click="handleDownLoad(scope.row)">下载</el-button>
                 </template>
               </template>
@@ -211,7 +211,6 @@ const statusOption = [
   { label: '待发起', value: 'PENDING', dotClass: 'statusDot1' },
   { label: '已发起待签署', value: 'INITIATED', dotClass: 'statusDot2' },
   { label: '已签署', value: 'SIGNED', dotClass: 'statusDot3' },
-  { label: '已驳回', value: 'REJECTED', dotClass: 'statusDot5' },
   { label: '已过期', value: 'EXPIRED', dotClass: 'statusDot4' }
 ]
 const getStatusConfig = (status) => statusOption.find(item => item.value === status)

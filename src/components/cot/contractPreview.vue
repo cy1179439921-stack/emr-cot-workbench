@@ -31,7 +31,7 @@
           @loading-failed="handleFailed"
         />
         <!-- 预览水印：覆盖整份文档，随缩放一起铺满 -->
-        <div class="cpWatermark" :style="watermarkStyle" aria-hidden="true"></div>
+        <div v-if="watermark" class="cpWatermark" :style="watermarkStyle" aria-hidden="true"></div>
       </div>
       <div v-if="failed" class="cpFailed">
         <p>合同暂时打不开</p>

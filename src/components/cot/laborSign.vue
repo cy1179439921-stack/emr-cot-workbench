@@ -37,7 +37,7 @@
       <span class="loading-text">加载中…</span>
     </div>
 
-    <!-- 页面主内容区：INITIATED/SIGNED/REJECTED/EXPIRED（待签署/已签署/已驳回/已过期）状态下步骤条可点击切换查看；其余状态沿用各步骤默认面板 -->
+    <!-- 页面主内容区：INITIATED/SIGNED/EXPIRED（待签署/已签署/已过期）状态下步骤条可点击切换查看；其余状态沿用各步骤默认面板 -->
     <template v-if="!loading && displayTab === '资料填写'">
       <!-- 资料填写 + 操作栏：合并为一个连续面板 -->
       <div class="form-section">
@@ -184,23 +184,26 @@
       <div class="signLayout">
         <div class="signMain">
           <div class="contractCard">
-            <!-- 合同标题 + 行内操作：签署/驳回放在标题右侧 -->
+            <!-- 合同标题 + 行内操作：签署/查看协议放在标题右侧（专家端不提供驳回） -->
             <div class="contractHead">
               <span class="contractBadge"><i class="iconfont icon-laowuhetongguanli" /></span>
               <strong class="contractName">{{ record.contractFile || '专家劳务合同' }}</strong>
-              <div class="contractActions" v-if="!isAgreementSigned && contractStatus !== 'EXPIRED'">
+              <div class="contractActions">
+                <!-- 已签署：跳转第三方电子签查看签署后合同 -->
                 <el-button
+                  v-if="isAgreementSigned"
                   class="btn-sign"
                   type="primary"
-                  @click="openSign"
-                  v-if="!needCheckPermission || hadPermissionList.includes('提交')">
-                  <i class="iconfont icon-qianshu"></i>签署协议
+                  @click="viewSignedContract">
+                  <i class="iconfont icon-chakan"></i>查看协议
                 </el-button>
+                <!-- 待签署：发起签署；已过期不提供操作 -->
                 <el-button
-                  class="btn-reject"
-                  @click="rejectVisible = true"
-                  v-if="!needCheckPermission || hadPermissionList.includes('驳回签署')">
-                  驳回
+                  v-else-if="contractStatus !== 'EXPIRED' && (!needCheckPermission || hadPermissionList.includes('提交'))"
+                  class="btn-sign"
+                  type="primary"
+                  @click="openSign">
+                  <i class="iconfont icon-qianshu"></i>签署协议
                 </el-button>
               </div>
             </div>
@@ -209,21 +212,13 @@
               签署链接已过期，当前展示的为合同模板，请联系项目管理员重新发起签署。
             </p>
 
-            <!-- 待签署 / 已驳回 / 已过期：预览合同模板（带水印）；已签署：展示协议摘要 -->
+            <!-- 统一用 PDF 预览：未签署看模板并带预览水印；已签署看签署后合同、不带水印 -->
             <ContractPreview
-              v-if="showContractPreview"
-              :src="CONTRACT_TEMPLATE_SRC"
-              watermark="本合同仅供预览参考，以实际为准"
+              :key="contractStatus"
+              :src="contractPreviewSrc"
+              :watermark="isAgreementSigned ? '' : '本合同仅供预览参考，以实际为准'"
               height="540px"
             />
-
-            <div v-else class="contractDigest">
-              <p class="digestTitle">劳务协议（已签署）</p>
-              <p class="digestLine">签署方：{{ record.doctorName || record.accountName || '—' }}</p>
-              <p class="digestLine">协议文件：{{ record.contractFile || '专家劳务合同' }}</p>
-              <p class="digestLine">签署时间：{{ record.signedTime || record.operationTime || '—' }}</p>
-              <p class="digestLine digestNote">协议已签署完成，如需纸质版或盖章件，可联系项目负责人获取。</p>
-            </div>
           </div>
         </div>
 
@@ -267,35 +262,6 @@
       />
     </template>
 
-    <!-- 驳回原因弹窗 -->
-    <el-dialog
-      v-model="rejectVisible"
-      title="驳回原因"
-      :width="pxToRem(480)"
-      :close-on-click-modal="false"
-    >
-      <div class="reject-form">
-        <div class="reject-label">
-          <span class="required-star">*</span>
-          <span>备注内容：</span>
-        </div>
-        <div class="reject-textarea-wrapper">
-          <el-input
-            v-model="rejectReason"
-            type="textarea"
-            :rows="5"
-            maxlength="500"
-            resize="none"
-            placeholder="请填写驳回原因，方便对方修改后重新提交"
-            show-word-limit
-          />
-        </div>
-      </div>
-      <template #footer>
-        <el-button @click="rejectVisible = false">取消</el-button>
-        <el-button type="primary" :loading="rejectLoading" @click="confirmReject">保存</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -311,8 +277,7 @@ import ContractPreview from '@/components/cot/contractPreview.vue'
 import commonPreview from '@/components/common/commonPreview.vue'
 import {
   getLaborSignStatus,
-  submitContractBankInfo,
-  rejectLaborSign
+  submitContractBankInfo
 } from '@/api/api_cot'
 import { getPagePermission } from '@/hooks/permissionHooks'
 import { LABOR_SIGN_RECORD } from '@/mock/demoModules'
@@ -330,7 +295,7 @@ const CONTRACT_STATUS = {
   REJECTED: 'REJECTED'
 }
 
-// 可查看状态：待签署(INITIATED)/已签署(SIGNED)/已驳回(REJECTED)/已过期(EXPIRED)
+// 可查看状态：待签署(INITIATED)/已签署(SIGNED)/已过期(EXPIRED)；REJECTED 仅兼容历史数据
 // 说明：本系统域枚举中 PENDING=待发起、INITIATED=已发起待签署（即"待签署"），
 // 故"待签署"对应 INITIATED 而非 PENDING；PENDING(待发起) 仍按原要求用 EmptyState 覆盖、不作为可查看态。
 // 此 4 个状态下步骤条可点击切换查看，且隐藏编辑按钮
@@ -348,7 +313,6 @@ const steps = [
 ]
 
 // 响应式状态（原始后端数据）
-const rejectLoading = ref(false)
 const submitLoading = ref(false) // 提交进入下一步按钮 loading：接口响应较慢，防止重复点击
 const contractStatus = ref('') // 后端合同状态：NOT_APPLIED / PENDING / EXPIRED / INITIATED / SIGNED / REJECTED
 const contractStatusDesc = ref('') // 顶部状态栏展示文案
@@ -377,10 +341,6 @@ const styleTag = {
   已驳回: { color: '#FF4E4E', background: '#FFF6F6', border: '1px solid #FFA2A2' },
   已过期: { color: '#F59F0C', background: '#FEFAF3', border: '1px solid #FFD997' }
 }
-
-// 弹窗
-const rejectVisible = ref(false)
-const rejectReason = ref('')
 
 // ---- 计算属性 ----
 // PENDING / EXPIRED：隐藏主内容区，使用 EmptyState 覆盖
@@ -432,15 +392,15 @@ const agreementDisplayStatus = computed(() => contractStatusDesc.value || '待�
 // 协议是否已签署
 const isAgreementSigned = computed(() => contractStatus.value === CONTRACT_STATUS.SIGNED)
 
-// 合同模板：打包在静态资源里，供待签署 / 已驳回 / 已过期时预览
+// 合同模板：打包在静态资源里，未签署时用于预览
 const CONTRACT_TEMPLATE_SRC = '/docs/labor-contract-template.pdf'
-// 需要展示合同预览的状态（已签署看摘要，未申请/待发起仍走空状态）
-const PREVIEW_STATUSES = [
-  CONTRACT_STATUS.INITIATED,
-  CONTRACT_STATUS.REJECTED,
-  CONTRACT_STATUS.EXPIRED
-]
-const showContractPreview = computed(() => PREVIEW_STATUSES.includes(contractStatus.value))
+// 预览源：已签署优先用签署后合同文件，未签署/已过期看模板
+const contractPreviewSrc = computed(() => {
+  if (isAgreementSigned.value) {
+    return record.value.signedFileUrl || CONTRACT_TEMPLATE_SRC
+  }
+  return CONTRACT_TEMPLATE_SRC
+})
 
 // 签署流程：三步，签署完成后全部标记为已完成
 const signFlowSteps = computed(() => {
@@ -516,6 +476,8 @@ function applyRecord(data) {
     bankBranch: bankAccount.bankBranch || '',
     reservedPhone: bankAccount.bankPhone || '',
     signUrl: data.esignSignUrl || '',
+    // 签署后的合同文件（第三方电子签回传），演示环境为空时回落到模板
+    signedFileUrl: data.signedFileUrl || data.signedContractUrl || data.esignFileUrl || '',
     contractFile: data.contractFile || '',
     operationTime: data.operationTime || '',
     operationDate: data.operationDate || '',
@@ -635,6 +597,20 @@ async function submitMaterial() {
 }
 
 // 查看按钮（SIGNED 状态）：跳转接口返回的签署文件链接 esignSignUrl
+// 查看协议（已签署）：跳转第三方电子签平台
+function viewSignedContract() {
+  const url = record.value.signUrl
+  if (url) {
+    window.open(url, '_blank')
+    return
+  }
+  if (localStorage.getItem('mockLogin') === 'true') {
+    ElMessage.info('演示环境：签署后的合同由第三方电子签平台保存，正式环境将在此跳转电子签平台')
+    return
+  }
+  ElMessage.warning('签署文件链接还没生成，请稍后再试')
+}
+
 // 签署按钮：跳转外部签署链接；演示环境没有外链时，确认后直接把状态置为已签署
 function openSign() {
   const url = record.value.signUrl
@@ -657,24 +633,6 @@ function openSign() {
   }).catch(() => {})
 }
 
-async function confirmReject() {
-  if (!rejectReason.value.trim()) {
-    ElMessage.warning('请填写驳回原因，方便对方修改后重新提交')
-    return
-  }
-  rejectLoading.value = true
-  try {
-    const res = await rejectLaborSign({ rejectReason: rejectReason.value })
-    if (res.code === 10000) {
-      ElMessage.success('已驳回')
-      rejectVisible.value = false
-      await fetchStatus()
-    }
-  } finally {
-    rejectReason.value = ''
-    rejectLoading.value = false
-  }
-}
 </script>
 
 <style lang="scss" scoped>
@@ -1293,24 +1251,6 @@ async function confirmReject() {
   }
 }
 
-/* 驳回弹窗表单 */
-.reject-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.reject-label {
-  display: flex;
-  align-items: center;
-  font-size: 15px;
-  color: var(--theme-text);
-}
-
-.reject-textarea-wrapper {
-  position: relative;
-}
-
 /* PENDING / EXPIRED 空状态：填充页面主内容区剩余高度 */
 .labor-sign-empty {
   flex: 1;
@@ -1536,29 +1476,17 @@ async function confirmReject() {
     white-space: nowrap;
   }
 
-  // 签署 / 驳回：贴在标题右侧
+  // 签署 / 查看协议：贴在标题右侧
   .contractActions {
     display: flex;
     align-items: center;
     flex: none;
     gap: 8px;
 
-    .btn-sign,
-    .btn-reject {
+    .btn-sign {
       height: 32px;
       padding: 0 16px;
       font-size: 13px;
-    }
-
-    .btn-reject {
-      border-color: #e3e9f4;
-      color: #5b6b85;
-
-      &:hover {
-        border-color: #ffc9c9;
-        color: #ff4e4e;
-        background: #fff8f8;
-      }
     }
 
     .iconfont {

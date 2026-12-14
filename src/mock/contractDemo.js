@@ -86,7 +86,7 @@ export const CONTRACT_DEMO_LIST = [
     expertPhone: '13600136004',
     hospitalName: '滕州市中医医院',
     deptName: '儿科',
-    contractStatus: 'REJECTED',
+    contractStatus: 'EXPIRED',
     submitTime: '2026-11-14 14:26:00',
     signedTime: '',
     idCardNo: '370481199506301128',
@@ -96,7 +96,7 @@ export const CONTRACT_DEMO_LIST = [
     bankAccountId: '6212260200118899001',
     bankBranch: '中国银行滕州支行',
     bankPhone: '13600136004',
-    rejectReason: '开户支行名称与银行卡不符，请核对后重新发起签署。',
+    rejectReason: '',
     contractFile: '颐邦小源专家劳务协议.pdf',
     remarkList: []
   },
