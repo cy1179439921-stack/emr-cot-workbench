@@ -68,7 +68,15 @@
                 </div>
               </div>
 
-              <div class="headerBtns"></div>
+              <div class="headerBtns">
+                <el-button
+                  v-if="isPendingStatus && (!needCheckPermission || hadPermissionList.includes('发起劳务签署'))"
+                  class="lineBtn blueLine editContractBtn"
+                  @click="openContractEdit">
+                  <i class="iconfont icon-bianji"></i>
+                  编 辑
+                </el-button>
+              </div>
             </div>
 
             <!-- 基础字段 3列排版 -->
@@ -218,6 +226,55 @@
       <span class="footerHint">{{ footerHint }}</span>
       <el-button class="btnDownload" type="primary" :loading="signLoading" @click="handleSign">发起劳务签署</el-button>
     </footer>
+
+    <!-- 待发起：编辑劳务签署基础信息与银行卡信息 -->
+    <el-dialog
+      v-model="editVisible"
+      title="编辑劳务签署信息"
+      width="640px"
+      :close-on-click-modal="false"
+      append-to-body
+      class="contractEditDialog"
+    >
+      <el-form ref="editFormRef" :model="editForm" :rules="editRules" label-width="110px" class="contractEditForm">
+        <p class="editGroupTitle">劳务签署基础信息</p>
+        <div class="editGrid">
+          <el-form-item label="专家姓名" prop="expertName">
+            <el-input v-model.trim="editForm.expertName" placeholder="请填写专家姓名" maxlength="20" />
+          </el-form-item>
+          <el-form-item label="手机号" prop="expertPhone">
+            <el-input v-model.trim="editForm.expertPhone" placeholder="请填写手机号" maxlength="11" />
+          </el-form-item>
+          <el-form-item label="医院名称" prop="hospitalName">
+            <el-input v-model.trim="editForm.hospitalName" placeholder="请填写医院名称" maxlength="40" />
+          </el-form-item>
+          <el-form-item label="身份证号" prop="idCardNo">
+            <el-input v-model.trim="editForm.idCardNo" placeholder="请填写身份证号" maxlength="18" />
+          </el-form-item>
+        </div>
+        <p class="editGroupTitle">劳务签约银行卡信息</p>
+        <div class="editGrid">
+          <el-form-item label="开户人姓名" prop="accountName">
+            <el-input v-model.trim="editForm.accountName" placeholder="请填写开户人姓名" maxlength="20" />
+          </el-form-item>
+          <el-form-item label="银行卡号" prop="bankAccountId">
+            <el-input v-model.trim="editForm.bankAccountId" placeholder="请填写银行卡号" maxlength="19" />
+          </el-form-item>
+          <el-form-item label="开户支行" prop="bankBranch">
+            <el-input v-model.trim="editForm.bankBranch" placeholder="请填写开户支行" maxlength="60" />
+          </el-form-item>
+          <el-form-item label="预留手机号" prop="bankPhone">
+            <el-input v-model.trim="editForm.bankPhone" placeholder="请填写银行预留手机号" maxlength="11" />
+          </el-form-item>
+        </div>
+      </el-form>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="editVisible = false">取 消</el-button>
+          <el-button type="primary" @click="saveContractEdit">保 存</el-button>
+        </span>
+      </template>
+    </el-dialog>
 
     <!-- 编辑/添加劳务信息补充备注弹窗 -->
     <el-dialog
@@ -517,12 +574,84 @@ const applyDemoDetail = () => {
   const demo = getContractDemoDetail(currentId.value)
   infoObj.value = { ...demo }
   remarkList.value = demo.remarkList || []
+  applyContractEditOverlay()
 }
+// ===== 待发起：编辑基础信息与银行卡信息 =====
+const CONTRACT_EDIT_KEY = 'cot-contract-edits'
+const isPendingStatus = computed(() => infoObj.value.contractStatus === 'PENDING')
+const editVisible = ref(false)
+const editFormRef = ref(null)
+const editForm = reactive({
+  expertName: '',
+  expertPhone: '',
+  hospitalName: '',
+  idCardNo: '',
+  accountName: '',
+  bankAccountId: '',
+  bankBranch: '',
+  bankPhone: ''
+})
+const editRules = {
+  expertName: [{ required: true, message: '请填写专家姓名', trigger: 'blur' }],
+  expertPhone: [{ required: true, message: '请填写手机号', trigger: 'blur' }, { pattern: /^1[3-9]\d{9}$/, message: '手机号需为 11 位数字', trigger: 'blur' }],
+  hospitalName: [{ required: true, message: '请填写医院名称', trigger: 'blur' }],
+  idCardNo: [{ required: true, message: '请填写身份证号', trigger: 'blur' }, { pattern: /^\d{17}[\dXx]$/, message: '身份证号格式不正确', trigger: 'blur' }],
+  accountName: [{ required: true, message: '请填写开户人姓名', trigger: 'blur' }],
+  bankAccountId: [{ required: true, message: '请填写银行卡号', trigger: 'blur' }, { pattern: /^\d{16,19}$/, message: '银行卡号应为 16-19 位数字', trigger: 'blur' }],
+  bankBranch: [{ required: true, message: '请填写开户支行', trigger: 'blur' }],
+  bankPhone: [{ required: true, message: '请填写银行预留手机号', trigger: 'blur' }, { pattern: /^1[3-9]\d{9}$/, message: '手机号需为 11 位数字', trigger: 'blur' }]
+}
+const readContractEdits = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CONTRACT_EDIT_KEY) || '{}') || {}
+  } catch (e) {
+    return {}
+  }
+}
+// 演示环境：把编辑结果存本地覆盖层，刷新后仍生效
+const applyContractEditOverlay = () => {
+  const patch = readContractEdits()[String(currentId.value)]
+  if (patch) infoObj.value = { ...infoObj.value, ...patch }
+}
+const openContractEdit = () => {
+  const info = infoObj.value || {}
+  editForm.expertName = info.expertName || ''
+  editForm.expertPhone = info.expertPhone || ''
+  editForm.hospitalName = info.hospitalName || ''
+  editForm.idCardNo = info.idCardNo || ''
+  editForm.accountName = info.accountName || ''
+  editForm.bankAccountId = info.bankAccountId || ''
+  editForm.bankBranch = info.bankBranch || ''
+  editForm.bankPhone = info.bankPhone || ''
+  editVisible.value = true
+  nextTick(() => editFormRef.value?.clearValidate?.())
+}
+const saveContractEdit = async () => {
+  if (!editFormRef.value) return
+  try {
+    await editFormRef.value.validate()
+  } catch (e) {
+    return
+  }
+  const patch = { ...editForm }
+  infoObj.value = { ...infoObj.value, ...patch }
+  try {
+    const all = readContractEdits()
+    all[String(currentId.value)] = patch
+    localStorage.setItem(CONTRACT_EDIT_KEY, JSON.stringify(all))
+  } catch (e) {
+    // 本地存储不可用时忽略，仅当前页生效
+  }
+  editVisible.value = false
+  ElMessage.success('已保存，可继续发起劳务签署')
+}
+
 const getContractDetailFn = () => {
   withTimeout(getContractDetail({ id: currentId.value }))
     .then(res => {
       if (res && res.code === 10000 && res.data) {
         infoObj.value = res.data
+        applyContractEditOverlay()
         return
       }
       applyDemoDetail()
@@ -991,5 +1120,38 @@ onMounted(() => {
     min-width: 132px;
     height: 36px;
   }
+}
+
+// ---------- 待发起编辑弹窗 ----------
+.contractEditDialog {
+  .editGroupTitle {
+    margin: 0 0 12px;
+    padding-left: 10px;
+    border-left: 3px solid var(--theme-primary, #3670f8);
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 18px;
+    color: var(--theme-text, #1f2a44);
+  }
+
+  .editGrid {
+    display: grid;
+    margin-bottom: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+
+    .el-form-item {
+      margin-bottom: 14px;
+    }
+
+    .el-form-item__label {
+      font-size: 13px;
+      color: #5b6b85;
+    }
+  }
+}
+
+.editContractBtn {
+  min-width: 96px;
 }
 </style>

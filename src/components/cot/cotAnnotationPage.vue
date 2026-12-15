@@ -19,16 +19,6 @@
           <el-form-item label="标注编号">
             <el-input v-model="searchInfo.annotateId" placeholder="请填写内容" clearable @keyup.enter="onSearch" />
           </el-form-item>
-          <el-form-item label="标注状态">
-            <el-select v-model="searchInfo.annotateStatus" clearable placeholder="请选择一项">
-              <el-option
-                v-for="item in ANNOTATE_STATUS_OPTIONS"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
-            </el-select>
-          </el-form-item>
           <el-form-item label="开始标注时间">
             <el-date-picker
               v-model="searchInfo.annotateStartRange"
@@ -65,11 +55,56 @@
       </div>
     </div>
 
+    <!-- 当前任务：字段与首页「当前任务」保持一致 -->
+    <div class="task-card cot-task-card">
+      <div class="task-head">
+        <span class="card-title">当前任务</span>
+        <span class="task-id">任务编号：{{ currentTask.taskId || '-' }}</span>
+      </div>
+      <div class="task-body">
+        <div class="task-progress">
+          <div class="task-progress-top">
+            <span class="task-progress-label">当前专家标注任务的完成进度</span>
+            <strong class="task-progress-num">{{ currentTask.done }}<em>/{{ currentTask.total }}</em></strong>
+          </div>
+          <div class="task-track">
+            <div class="task-fill" :style="{ width: currentTask.percent + '%' }" />
+          </div>
+          <div class="task-stats">
+            <div class="task-stat"><b>{{ currentTask.total }}</b><span>总病历</span></div>
+            <div class="task-stat"><b class="is-done">{{ currentTask.done }}</b><span>已完成</span></div>
+            <div class="task-stat"><b class="is-rest">{{ currentTask.rest }}</b><span>剩余</span></div>
+            <div class="task-stat is-today"><b>{{ currentTask.today }}</b><span>今日已完成</span></div>
+          </div>
+        </div>
+        <el-button
+          type="primary"
+          class="task-btn"
+          :disabled="currentTask.total === 0 || currentTask.done === currentTask.total"
+          @click="onStartAnnotation">
+          继续标注
+        </el-button>
+      </div>
+    </div>
+
     <!-- 病历列表 -->
     <div v-loading="loading" class="list-card cot-list-card">
       <div class="card-header">
         <span class="card-title">病历列表</span>
-        <el-button type="primary" @click="onStartAnnotation" v-if="!needCheckPermission || hadPermissionList.includes('编辑')">开始标注</el-button>
+        <div class="list-tools">
+          <div class="status-tabs">
+            <button
+              v-for="tab in statusTabs"
+              :key="tab.key"
+              type="button"
+              class="status-tab"
+              :class="{ 'is-active': activeTab === tab.key }"
+              @click="switchTab(tab.key)">
+              {{ tab.label }}<em>{{ tab.count }}</em>
+            </button>
+          </div>
+          <el-button type="primary" @click="onStartAnnotation" v-if="!needCheckPermission || hadPermissionList.includes('编辑')">开始标注</el-button>
+        </div>
       </div>
       <CommonTable class="singleTable" :data="tableData" row-key="recordId">
         <el-table-column prop="annotateId" label="标注编号" min-width="270">
@@ -119,7 +154,7 @@ export default { name: 'CotAnnotationPage' }
 </script>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
 import router from '@/router'
@@ -127,7 +162,6 @@ import { getPagePermission } from '@/hooks/permissionHooks'
 import { ensureAnnotateTime } from '@/utils/annotateTime'
 import {
   DEMO_TASKS,
-  ANNOTATE_STATUS_OPTIONS,
   ANNOTATE_STATUS_TAG,
   ANNOTATE_STATUS_LABEL,
   toAnnotateStatus
@@ -136,11 +170,10 @@ import { withCotIdsList } from '@/mock/projectDemo'
 import { buildAnnotateId, stableCode, ANNOTATE_RANDOM_LEN } from '@/utils/cotId'
 const { needCheckPermission, hadPermissionList } = getPagePermission('/medicalRecordProofreading')
 
-// 查询条件（cotStatus 为空字符串表示全部）
+// 查询条件（标注状态改为上方 Tab 切换，不再放在查询条件里）
 const searchInfo = ref({
   fileId: '', // 文件编号（对应 recordId）
   annotateId: '', // 标注编号
-  annotateStatus: '', // 标注状态：1 待标注 / 2 标注中 / 3 审核中 / 4 审核未通过 / 5 审核通过
   annotateStartRange: [],
   annotateEndRange: []
 })
@@ -215,6 +248,7 @@ const buildMockCotRecords = () => withCotIdsList(
   return {
     // recordId 保留原始值给详情页取数，fileId 才是展示用的文件编号
     recordId: record.id,
+    taskId: record.taskId || '',
     fileId: record.fileId || record.id,
     annotateId: record.annotateId || last?.id || pendingAnnotateId,
     departmentName: record.departmentName,
@@ -225,15 +259,82 @@ const buildMockCotRecords = () => withCotIdsList(
   }
 })
 
-// 对 mock 数据应用本地筛选（与查询条件保持一致）
+// 状态 Tab：待标注 / 标注中 / 被打回（审核未通过）/ 已提交（审核中+审核通过）
+// 列表不再用「标注状态」下拉筛选，改为 Tab 切换 + 数量展示
+const activeTab = ref('pending')
+const TAB_FILTERS = {
+  pending: item => Number(item.annotateStatus) === 1,
+  doing: item => Number(item.annotateStatus) === 2,
+  rejected: item => Number(item.annotateStatus) === 4,
+  submitted: item => [3, 5].includes(Number(item.annotateStatus))
+}
+const TAB_LABELS = [
+  { key: 'pending', label: '待标注' },
+  { key: 'doing', label: '标注中' },
+  { key: 'rejected', label: '被打回' },
+  { key: 'submitted', label: '已提交' }
+]
+// 除状态 Tab 外的其他查询条件（文件编号 / 标注编号 / 时间）
+const baseRecords = ref([])
+const statusTabs = computed(() => TAB_LABELS.map(tab => ({
+  ...tab,
+  count: baseRecords.value.filter(TAB_FILTERS[tab.key]).length
+})))
+
+function switchTab(key) {
+  activeTab.value = key
+  applyTabFilter()
+}
+
+function applyTabFilter() {
+  const filter = TAB_FILTERS[activeTab.value] || (() => true)
+  const list = baseRecords.value.filter(filter)
+  list.sort((a, b) => (a.annotateStatus ?? 99) - (b.annotateStatus ?? 99))
+  tableData.value = list
+  total.value = list.length
+}
+
+// 当前任务（与首页「当前任务」字段一致）：取最近一个包含可标注病历的任务
+const currentTask = computed(() => {
+  const groups = new Map()
+  buildMockCotRecords().forEach(item => {
+    const taskId = item.taskId || ''
+    if (!taskId) return
+    if (!groups.has(taskId)) groups.set(taskId, [])
+    groups.get(taskId).push(item)
+  })
+  const today = dayjs().format('YYYY-MM-DD')
+  // 优先取有可标注病历（待标注/标注中/被打回）的任务，否则取最后一个
+  let picked = null
+  for (const [taskId, records] of groups) {
+    if (records.some(r => [1, 2, 4].includes(Number(r.annotateStatus)))) { picked = { taskId, records }; break }
+  }
+  if (!picked) {
+    const last = [...groups.entries()].pop()
+    if (last) picked = { taskId: last[0], records: last[1] }
+  }
+  if (!picked) return { taskId: '', total: 0, done: 0, rest: 0, today: 0, percent: 0 }
+  const records = picked.records
+  const done = records.filter(r => [3, 5].includes(Number(r.annotateStatus))).length
+  const todayDone = records.filter(r => String(r.endTime || '').startsWith(today)).length
+  return {
+    taskId: picked.taskId,
+    total: records.length,
+    done,
+    rest: Math.max(records.length - done, 0),
+    today: todayDone,
+    percent: records.length ? Math.round((done / records.length) * 100) : 0
+  }
+})
+
+// 对 mock 数据应用本地筛选（文件编号 / 标注编号 / 时间；状态由 Tab 控制）
 function filterMockRecords(records) {
-  const { fileId, annotateId, annotateStatus, annotateStartRange, annotateEndRange } = searchInfo.value
+  const { fileId, annotateId, annotateStartRange, annotateEndRange } = searchInfo.value
   const [startBegin, startEnd] = annotateStartRange || []
   const [endBegin, endEnd] = annotateEndRange || []
   return records.filter(item => {
     if (fileId && !String(item.fileId).toLowerCase().includes(String(fileId).toLowerCase())) return false
     if (annotateId && !String(item.annotateId).toLowerCase().includes(String(annotateId).toLowerCase())) return false
-    if (annotateStatus !== '' && Number(item.annotateStatus) !== Number(annotateStatus)) return false
     if (startBegin && (!item.startTime || item.startTime < startBegin)) return false
     if (startEnd && (!item.startTime || item.startTime > startEnd)) return false
     if (endBegin && (!item.endTime || item.endTime === '-' || item.endTime < endBegin)) return false
@@ -243,15 +344,33 @@ function filterMockRecords(records) {
 }
 
 // 加载 COT 标注列表数据（demo 模式，纯 mock 数据，不调后端接口）
-// 列表按状态顺序展示：标注中 > 未完成 > 审核未通过 > 待审核 > 审核通过
 async function onSearch() {
   loading.value = true
   try {
-    const filtered = filterMockRecords(buildMockCotRecords())
-    // 待标注排最前，其次标注中、标注完成
-    filtered.sort((a, b) => (a.annotateStatus ?? 99) - (b.annotateStatus ?? 99))
-    tableData.value = filtered
-    total.value = tableData.value.length
+    // 记录 taskId 供当前任务卡与列表共用
+    const all = withCotIdsList(
+      DEMO_TASKS.flatMap(task => task.records.map(record => ({ ...record, taskId: task.id })))
+    )
+    baseRecords.value = filterMockRecords(all.map(record => {
+      const versions = Array.isArray(record.annotateVersions) ? record.annotateVersions : []
+      const first = versions[0]
+      const last = versions[versions.length - 1]
+      const annotateStatus = toAnnotateStatus(record.proofreadStatus)
+      const pendingAnnotateId = record.fileId
+        ? buildAnnotateId(record.fileId, stableCode(`${record.fileId}:1`, ANNOTATE_RANDOM_LEN))
+        : ''
+      return {
+        recordId: record.id,
+        taskId: record.taskId,
+        fileId: record.fileId || record.id,
+        annotateId: record.annotateId || last?.id || pendingAnnotateId,
+        departmentName: record.departmentName,
+        annotateStatus,
+        startTime: annotateStatus === 1 ? '-' : (first?.startedAt || record.proofreadStartTime || record.createTime),
+        endTime: last?.finishedAt || '-'
+      }
+    }))
+    applyTabFilter()
   } finally {
     loading.value = false
   }
@@ -284,7 +403,6 @@ function onReset() {
   searchInfo.value = {
     fileId: '',
     annotateId: '',
-    annotateStatus: '',
     annotateStartRange: [],
     annotateEndRange: []
   }
@@ -307,8 +425,9 @@ function handleSizeChange() {
 // 跳转至标注页：优先待标注，其次标注中，最后审核未通过；列表里没有可标注病历就提示
 function onStartAnnotation() {
   if (!ensureAnnotateTime()) return
-  const target = [1, 2, 4]
-    .map(status => tableData.value.find(item => Number(item.annotateStatus) === status))
+  const tabStatus = { pending: 1, doing: 2, rejected: 4 }[activeTab.value] || 1
+  const target = [tabStatus, 1, 2, 4]
+    .map(status => baseRecords.value.find(item => Number(item.annotateStatus) === status))
     .find(Boolean)
   if (!target) {
     ElMessage.warning('当前没有可标注的病历，换个筛选条件再看看')
@@ -349,6 +468,172 @@ onMounted(() => {
 .cot-filter-card {
   flex-shrink: 0;
   margin-bottom: 16px;
+}
+
+.cot-task-card {
+  flex: none;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+  padding: 16px 24px 18px;
+  border-radius: 8px;
+  background: var(--theme-card);
+
+  .task-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+
+    .task-id {
+      font-size: 12.5px;
+      color: var(--theme-text-3);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .task-body {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .task-progress {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .task-progress-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .task-progress-label {
+    font-size: 13px;
+    color: var(--theme-text-2);
+  }
+
+  .task-progress-num {
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--theme-text);
+    font-variant-numeric: tabular-nums;
+
+    em {
+      font-style: normal;
+      font-weight: 500;
+      font-size: 13px;
+      color: var(--theme-text-3);
+    }
+  }
+
+  .task-track {
+    overflow: hidden;
+    height: 6px;
+    margin: 10px 0 14px;
+    border-radius: 3px;
+    background: var(--theme-fill, #eef2fa);
+  }
+
+  .task-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--theme-primary);
+    transition: width 0.3s;
+  }
+
+  .task-stats {
+    display: flex;
+    gap: 34px;
+  }
+
+  .task-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    b {
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--theme-text);
+      font-variant-numeric: tabular-nums;
+
+      &.is-done {
+        color: #04a273;
+      }
+
+      &.is-rest {
+        color: #e08a1e;
+      }
+    }
+
+    span {
+      font-size: 12px;
+      color: var(--theme-text-3);
+    }
+  }
+
+  .task-btn {
+    flex: none;
+    min-width: 108px;
+    height: 36px;
+  }
+}
+
+.list-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.status-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  .status-tab {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 13.5px;
+    color: var(--theme-text-2);
+    cursor: pointer;
+    gap: 5px;
+
+    em {
+      min-width: 18px;
+      padding: 0 5px;
+      border-radius: 9px;
+      background: rgba(31, 42, 68, 0.06);
+      font-style: normal;
+      font-size: 11.5px;
+      line-height: 18px;
+      text-align: center;
+      color: var(--theme-text-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    &:hover {
+      background: rgba(54, 112, 248, 0.06);
+      color: var(--theme-primary);
+    }
+
+    &.is-active {
+      background: rgba(54, 112, 248, 0.1);
+      font-weight: 600;
+      color: var(--theme-primary);
+
+      em {
+        background: rgba(54, 112, 248, 0.16);
+        color: var(--theme-primary);
+      }
+    }
+  }
 }
 
 .cot-list-card {

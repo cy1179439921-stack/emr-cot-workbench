@@ -22,6 +22,9 @@
       <noPermission v-else></noPermission>
     </div>
 
+    <!-- 专家端全局右下角：小源客服助手（管理后台有独立客服管理，不挂载） -->
+    <csAssistant v-if="!isAdminLayout" />
+
     <!-- 劳务签署提醒：每次登录判断合同状态，未签署时提示一次 -->
     <el-dialog
       v-model="contractDialogVisible"
@@ -56,6 +59,7 @@ export default {
 <script setup>
 // import homeHeader from '@/components/home/homeHeader.vue'
 import homeMenu from '@/components/home/homeMenu.vue'
+import csAssistant from '@/components/cot/csAssistant.vue'
 import noPermission from '@/views/noPermission.vue'
 import { emitter } from '@/utils/bus'
 import { onMounted, ref, computed } from 'vue'
@@ -260,7 +264,7 @@ const UNVERIFIED_ALLOWED_ROUTE = ['expertWorkbench', 'onboardingAudit']
 // 端别工具统一放 utils/platform.js，登录跳转（退出/失效）也要带端别
 const EXPERT_VISIBLE_MENU = ['expertWorkbench', 'medicalRecordProofreading', 'laborSign', 'laborSettlement']
 // 入驻申请不再出现在专家端菜单，仅通过顶栏头像「入驻申请表」新标签页进入
-const ADMIN_VISIBLE_MENU = ['dataBoard', 'medicalRecordPool', 'checkInAuditManage', 'contractManagement', 'invoiceManagement', 'manage']
+const ADMIN_VISIBLE_MENU = ['dataBoard', 'customerService', 'medicalRecordPool', 'checkInAuditManage', 'contractManagement', 'invoiceManagement', 'manage']
 // 专家端流程页在管理端登录下不可直达，统一回管理端首屏
 const expertOnlyRouteNames = [...EXPERT_VISIBLE_MENU, 'onboardingAudit']
 // 浏览器标签按端显示名称

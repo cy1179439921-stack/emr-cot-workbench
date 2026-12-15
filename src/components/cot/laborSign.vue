@@ -202,7 +202,7 @@
                   v-else-if="contractStatus !== 'EXPIRED' && (!needCheckPermission || hadPermissionList.includes('提交'))"
                   class="btn-sign"
                   type="primary"
-                  @click="openSign">
+                  @click="openSignCheck">
                   <i class="iconfont icon-qianshu"></i>签署协议
                 </el-button>
               </div>
@@ -261,6 +261,49 @@
         class="labor-sign-empty"
       />
     </template>
+
+    <!-- 签署前检查清单：确认身份证、银行卡、手机号无误后再进入签署 -->
+    <el-dialog
+      v-model="signCheckVisible"
+      title="签署前请核对以下信息"
+      width="460px"
+      :close-on-click-modal="false"
+      class="signCheckDialog"
+      append-to-body
+    >
+      <p class="scTip">请确认以下三项信息与本人一致，如有错误请先回到「资料填写」修改。</p>
+      <ul class="scList">
+        <li class="scItem">
+          <span class="scNo">1</span>
+          <div class="scBody">
+            <span class="scLabel">身份证号</span>
+            <strong class="scValue">{{ maskId(record.idNumber) }}</strong>
+          </div>
+          <i class="iconfont icon-duihao scCheck"></i>
+        </li>
+        <li class="scItem">
+          <span class="scNo">2</span>
+          <div class="scBody">
+            <span class="scLabel">银行卡</span>
+            <strong class="scValue">{{ maskBankCard(record.bankCard) }}<em v-if="record.accountName"> · {{ record.accountName }}</em></strong>
+          </div>
+          <i class="iconfont icon-duihao scCheck"></i>
+        </li>
+        <li class="scItem">
+          <span class="scNo">3</span>
+          <div class="scBody">
+            <span class="scLabel">预留手机号</span>
+            <strong class="scValue">{{ maskPhone(record.reservedPhone) }}</strong>
+          </div>
+          <i class="iconfont icon-duihao scCheck"></i>
+        </li>
+      </ul>
+      <el-checkbox v-model="signChecked" class="scAgree">我已核对以上信息与本人一致</el-checkbox>
+      <template #footer>
+        <el-button @click="signCheckVisible = false">取 消</el-button>
+        <el-button type="primary" :disabled="!signChecked" @click="confirmSign">确认无误，去签署</el-button>
+      </template>
+    </el-dialog>
 
   </div>
 </template>
@@ -612,6 +655,39 @@ function viewSignedContract() {
 }
 
 // 签署按钮：跳转外部签署链接；演示环境没有外链时，确认后直接把状态置为已签署
+const signCheckVisible = ref(false)
+const signChecked = ref(false)
+
+// 脱敏展示
+const maskId = (value) => {
+  const text = String(value || '')
+  if (text.length <= 8) return text || '—'
+  return `${text.slice(0, 4)}${'*'.repeat(text.length - 8)}${text.slice(-4)}`
+}
+const maskBankCard = (value) => {
+  const text = String(value || '').replace(/\s/g, '')
+  if (text.length <= 8) return text || '—'
+  return `${text.slice(0, 4)} **** **** ${text.slice(-4)}`
+}
+const maskPhone = (value) => {
+  const text = String(value || '')
+  if (text.length < 7) return text || '—'
+  return `${text.slice(0, 3)}****${text.slice(-4)}`
+}
+
+// 点「签署协议」先弹检查清单
+function openSignCheck() {
+  signChecked.value = false
+  signCheckVisible.value = true
+}
+
+// 清单确认后进入签署
+function confirmSign() {
+  if (!signChecked.value) return
+  signCheckVisible.value = false
+  openSign()
+}
+
 function openSign() {
   const url = record.value.signUrl
   if (url) {
@@ -1674,5 +1750,82 @@ function openSign() {
     line-height: 19px;
     color: #7b8aa5;
   }
+}
+
+// ---------- 签署前检查清单 ----------
+.scTip {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 20px;
+  color: #6b7a94;
+}
+
+.scList {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  gap: 10px;
+}
+
+.scItem {
+  display: flex;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid #eef2fa;
+  border-radius: 8px;
+  background: #fbfcff;
+  gap: 12px;
+
+  .scNo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(54, 112, 248, 0.1);
+    font-size: 12px;
+    font-weight: 600;
+    color: #3670f8;
+  }
+
+  .scBody {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .scLabel {
+    font-size: 12px;
+    color: #8b98b0;
+  }
+
+  .scValue {
+    font-weight: 600;
+    font-size: 13.5px;
+    color: #1f2a44;
+    font-variant-numeric: tabular-nums;
+
+    em {
+      font-style: normal;
+      font-weight: 400;
+      color: #5b6b85;
+    }
+  }
+
+  .scCheck {
+    flex: none;
+    font-size: 14px;
+    color: #04a273;
+  }
+}
+
+.scAgree {
+  margin-top: 2px;
 }
 </style>

@@ -154,7 +154,14 @@
       </p>
       <el-table :data="batchSubmitRows" class="batchTable" max-height="420">
         <el-table-column prop="settlementNo" label="结算单编号" min-width="170" />
-        <el-table-column prop="doctorName" label="医师姓名" min-width="100" />
+        <el-table-column label="医师姓名" min-width="210">
+          <template #default="{ row }">
+            <div class="doctorCell">
+              <span class="doctorName">{{ row.doctorName }}</span>
+              <span class="doctorOrg">{{ row.hospitalName || '-' }} · {{ row.deptName || '-' }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="标注量" min-width="120">
           <template #default="{ row }">
             <el-input-number v-model="row.annotateCount" class="batchInput" :min="0" :max="99999" :precision="0" :controls="false" placeholder="请填写" />
@@ -184,13 +191,26 @@
       </p>
       <el-table :data="batchPayRows" class="batchTable" max-height="420">
         <el-table-column prop="settlementNo" label="结算单编号" min-width="170" />
-        <el-table-column prop="doctorName" label="医师姓名" min-width="100" />
+        <el-table-column label="医师姓名" min-width="210">
+          <template #default="{ row }">
+            <div class="doctorCell">
+              <span class="doctorName">{{ row.doctorName }}</span>
+              <span class="doctorOrg">{{ row.hospitalName || '-' }} · {{ row.deptName || '-' }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="银行打款流水号" min-width="240">
           <template #default="{ row }">
             <el-input v-model="row.serialNo" placeholder="请填写银行打款流水号" clearable />
           </template>
         </el-table-column>
       </el-table>
+      <!-- 打款合计：本次勾选结算单的税前金额汇总 -->
+      <div class="payTotalBar">
+        <span class="payTotalLabel">税前金额合计</span>
+        <strong class="payTotalValue">¥ {{ payTotalAmount }}</strong>
+        <span class="payTotalCount">共 {{ batchPayRows.length }} 笔</span>
+      </div>
       <template #footer>
         <el-button @click="batchPayVisible = false">取 消</el-button>
         <el-button type="primary" @click="confirmBatchPay">确认打款</el-button>
@@ -383,6 +403,8 @@ const openBatchSubmit = () => {
     id: row.id,
     settlementNo: row.settlementNo || '-',
     doctorName: row.doctorName || '-',
+    hospitalName: row.hospitalName || '-',
+    deptName: row.deptName || '-',
     annotateCount: Number(row.annotateCount ?? row.completedCount ?? row.totalCount ?? 0),
     unitPrice: Number(row.unitPrice ?? 35),
     totalAmount: Number(row.beforeTaxAmount ?? row.settlementAmount ?? 0)
@@ -430,10 +452,19 @@ const openBatchPay = () => {
     id: row.id,
     settlementNo: row.settlementNo || '-',
     doctorName: row.doctorName || '-',
+    hospitalName: row.hospitalName || '-',
+    deptName: row.deptName || '-',
+    beforeTaxAmount: Number(row.beforeTaxAmount ?? row.settlementAmount ?? 0),
     serialNo: ''
   }))
   batchPayVisible.value = true
 }
+// 批量打款弹窗：税前金额合计（随勾选行求和，保留两位小数）
+const payTotalAmount = computed(() =>
+  batchPayRows.value
+    .reduce((sum, item) => sum + (Number(item.beforeTaxAmount) || 0), 0)
+    .toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+)
 const confirmBatchPay = () => {
   const empty = batchPayRows.value.some(item => !String(item.serialNo || '').trim())
   if (empty) {
@@ -592,6 +623,54 @@ onMounted(() => {
     .batchInput {
       width: 100%;
     }
+  }
+}
+
+// 批量弹窗：医师姓名 + 医院 · 科室
+.doctorCell {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+
+  .doctorName {
+    font-size: 13px;
+    color: #1f2a44;
+  }
+
+  .doctorOrg {
+    margin-top: 2px;
+    font-size: 12px;
+    color: #8b98b0;
+  }
+}
+
+// 批量打款：税前金额合计
+.payTotalBar {
+  display: flex;
+  align-items: baseline;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid #e8eefa;
+  border-radius: 6px;
+  background: #f7f9fd;
+  gap: 10px;
+
+  .payTotalLabel {
+    font-size: 13px;
+    color: #5b6b85;
+  }
+
+  .payTotalValue {
+    font-weight: 700;
+    font-size: 18px;
+    color: #1f2a44;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .payTotalCount {
+    margin-left: auto;
+    font-size: 12.5px;
+    color: #8b98b0;
   }
 }
 </style>
