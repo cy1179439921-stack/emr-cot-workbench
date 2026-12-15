@@ -92,16 +92,25 @@
       <div class="card-header">
         <span class="card-title">病历列表</span>
         <div class="list-tools">
-          <div class="status-tabs">
-            <button
-              v-for="tab in statusTabs"
-              :key="tab.key"
-              type="button"
-              class="status-tab"
-              :class="{ 'is-active': activeTab === tab.key }"
-              @click="switchTab(tab.key)">
-              {{ tab.label }}<em>{{ tab.count }}</em>
-            </button>
+          <!-- 标注状态筛选：五态 + 全部，可多选 -->
+          <div class="status-filter">
+            <span class="filter-label">标注状态</span>
+            <el-select
+              v-model="statusFilter"
+              class="statusSelect"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              clearable
+              placeholder="全部"
+              @change="handleStatusChange">
+              <el-option label="全部" value="all" />
+              <el-option
+                v-for="item in annotateStatusOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value" />
+            </el-select>
           </div>
           <el-button type="primary" @click="onStartAnnotation" v-if="!needCheckPermission || hadPermissionList.includes('编辑')">开始标注</el-button>
         </div>
@@ -162,6 +171,7 @@ import { getPagePermission } from '@/hooks/permissionHooks'
 import { ensureAnnotateTime } from '@/utils/annotateTime'
 import {
   DEMO_TASKS,
+  ANNOTATE_STATUS_OPTIONS,
   ANNOTATE_STATUS_TAG,
   ANNOTATE_STATUS_LABEL,
   toAnnotateStatus
@@ -170,7 +180,7 @@ import { withCotIdsList } from '@/mock/projectDemo'
 import { buildAnnotateId, stableCode, ANNOTATE_RANDOM_LEN } from '@/utils/cotId'
 const { needCheckPermission, hadPermissionList } = getPagePermission('/medicalRecordProofreading')
 
-// 查询条件（标注状态改为上方 Tab 切换，不再放在查询条件里）
+// 查询条件（标注状态改为表头右侧下拉筛选，不放在查询条件里）
 const searchInfo = ref({
   fileId: '', // 文件编号（对应 recordId）
   annotateId: '', // 标注编号
@@ -259,36 +269,34 @@ const buildMockCotRecords = () => withCotIdsList(
   }
 })
 
-// 状态 Tab：待标注 / 标注中 / 被打回（审核未通过）/ 已提交（审核中+审核通过）
-// 列表不再用「标注状态」下拉筛选，改为 Tab 切换 + 数量展示
-const activeTab = ref('pending')
-const TAB_FILTERS = {
-  pending: item => Number(item.annotateStatus) === 1,
-  doing: item => Number(item.annotateStatus) === 2,
-  rejected: item => Number(item.annotateStatus) === 4,
-  submitted: item => [3, 5].includes(Number(item.annotateStatus))
+// 标注状态筛选（表头右侧多选下拉）：五态（待标注/标注中/审核中/审核未通过/审核通过）+「全部」
+// 空数组或只选「全部」都表示不过滤；选具体状态时按所选状态过滤
+const annotateStatusOptions = ANNOTATE_STATUS_OPTIONS
+const statusFilter = ref([])
+// 记录上一次选择，用来判断本次是「点了全部」还是「从全部切到具体状态」
+let lastStatusPicked = []
+const handleStatusChange = (val) => {
+  const next = Array.isArray(val) ? val : []
+  const prev = lastStatusPicked
+  lastStatusPicked = [...next]
+  if (next.length > 1 && next.includes('all')) {
+    const fromAll = prev.length === 1 && prev[0] === 'all'
+    // 从「全部」切到具体状态 → 去掉全部保留具体状态；否则刚点了全部 → 只保留全部
+    statusFilter.value = fromAll ? next.filter(v => v !== 'all') : ['all']
+  } else if (!next.length) {
+    statusFilter.value = []
+  }
+  applyStatusFilter()
 }
-const TAB_LABELS = [
-  { key: 'pending', label: '待标注' },
-  { key: 'doing', label: '标注中' },
-  { key: 'rejected', label: '被打回' },
-  { key: 'submitted', label: '已提交' }
-]
-// 除状态 Tab 外的其他查询条件（文件编号 / 标注编号 / 时间）
+
+// 除状态筛选外的其他查询条件（文件编号 / 标注编号 / 时间）
 const baseRecords = ref([])
-const statusTabs = computed(() => TAB_LABELS.map(tab => ({
-  ...tab,
-  count: baseRecords.value.filter(TAB_FILTERS[tab.key]).length
-})))
-
-function switchTab(key) {
-  activeTab.value = key
-  applyTabFilter()
-}
-
-function applyTabFilter() {
-  const filter = TAB_FILTERS[activeTab.value] || (() => true)
-  const list = baseRecords.value.filter(filter)
+const pickedStatuses = computed(() =>
+  statusFilter.value.filter(v => v !== 'all').map(v => Number(v))
+)
+const applyStatusFilter = () => {
+  const picked = pickedStatuses.value
+  const list = baseRecords.value.filter(item => !picked.length || picked.includes(Number(item.annotateStatus)))
   list.sort((a, b) => (a.annotateStatus ?? 99) - (b.annotateStatus ?? 99))
   tableData.value = list
   total.value = list.length
@@ -327,7 +335,7 @@ const currentTask = computed(() => {
   }
 })
 
-// 对 mock 数据应用本地筛选（文件编号 / 标注编号 / 时间；状态由 Tab 控制）
+// 对 mock 数据应用本地筛选（文件编号 / 标注编号 / 时间；状态由表头筛选控制）
 function filterMockRecords(records) {
   const { fileId, annotateId, annotateStartRange, annotateEndRange } = searchInfo.value
   const [startBegin, startEnd] = annotateStartRange || []
@@ -370,7 +378,7 @@ async function onSearch() {
         endTime: last?.finishedAt || '-'
       }
     }))
-    applyTabFilter()
+    applyStatusFilter()
   } finally {
     loading.value = false
   }
@@ -425,8 +433,9 @@ function handleSizeChange() {
 // 跳转至标注页：优先待标注，其次标注中，最后审核未通过；列表里没有可标注病历就提示
 function onStartAnnotation() {
   if (!ensureAnnotateTime()) return
-  const tabStatus = { pending: 1, doing: 2, rejected: 4 }[activeTab.value] || 1
-  const target = [tabStatus, 1, 2, 4]
+  // 优先当前筛选中的可标注状态，其次按 待标注 → 标注中 → 审核未通过
+  const pickedAnnotatable = pickedStatuses.value.filter(status => ANNOTATABLE_STATUS.includes(status))
+  const target = [...new Set([...pickedAnnotatable, ...ANNOTATABLE_STATUS])]
     .map(status => baseRecords.value.find(item => Number(item.annotateStatus) === status))
     .find(Boolean)
   if (!target) {
@@ -587,52 +596,20 @@ onMounted(() => {
   gap: 16px;
 }
 
-.status-tabs {
+.status-filter {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 
-  .status-tab {
-    display: inline-flex;
-    align-items: center;
-    height: 32px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    font-size: 13.5px;
+  .filter-label {
+    flex: none;
+    font-size: 13px;
     color: var(--theme-text-2);
-    cursor: pointer;
-    gap: 5px;
+    white-space: nowrap;
+  }
 
-    em {
-      min-width: 18px;
-      padding: 0 5px;
-      border-radius: 9px;
-      background: rgba(31, 42, 68, 0.06);
-      font-style: normal;
-      font-size: 11.5px;
-      line-height: 18px;
-      text-align: center;
-      color: var(--theme-text-3);
-      font-variant-numeric: tabular-nums;
-    }
-
-    &:hover {
-      background: rgba(54, 112, 248, 0.06);
-      color: var(--theme-primary);
-    }
-
-    &.is-active {
-      background: rgba(54, 112, 248, 0.1);
-      font-weight: 600;
-      color: var(--theme-primary);
-
-      em {
-        background: rgba(54, 112, 248, 0.16);
-        color: var(--theme-primary);
-      }
-    }
+  .statusSelect {
+    width: 260px;
   }
 }
 
