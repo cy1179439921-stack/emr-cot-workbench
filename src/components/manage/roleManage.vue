@@ -151,7 +151,7 @@ export default {
 </script>
 <script setup>
 import { ref, nextTick } from 'vue'
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { getRoleList, addRole, deleteRole, updateRole } from '@/api/api_role'
 import { getMenuRoleTree } from '@/api/api_menu'
 import { getAgencyRoleTree } from '@/api/api_agency'
@@ -194,11 +194,35 @@ const handleClickTab = (value) => {
   activeTabName.value = value
 }
 // 获取列表数据
+// 演示环境（mock 登录）：角色配置存本地，新增/编辑/删除后刷新仍保留
+const ROLE_STORE_KEY = 'cot-system-roles'
+const loadStoredRoles = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(ROLE_STORE_KEY) || 'null')
+    return Array.isArray(list) ? list.filter(item => item && item.id) : null
+  } catch (e) {
+    return null
+  }
+}
+const storeRoles = (list) => {
+  try {
+    localStorage.setItem(ROLE_STORE_KEY, JSON.stringify(list))
+  } catch (e) {
+    // 本地存储不可用时忽略，仅当前页生效
+  }
+}
+const isMockMode = () => localStorage.getItem('mockLogin') === 'true'
+
 const getRoleData = async() => {
   const res = await getRoleList()
   if (res.code === 10000) {
-    // mock 模式下接口无数据，使用演示角色兜底
-    roleList.value = res.data && res.data.length ? res.data : SYSTEM_ROLE_ROWS
+    // 接口返回数据时以接口为准；演示环境接口无数据，按本地保存的角色 → 默认演示角色兜底
+    if (res.data && res.data.length) {
+      roleList.value = res.data
+      return
+    }
+    const stored = isMockMode() ? loadStoredRoles() : null
+    roleList.value = stored || JSON.parse(JSON.stringify(SYSTEM_ROLE_ROWS))
   }
 }
 const generateTree1 = (data) => {
@@ -246,28 +270,27 @@ const toGetAgencyRoleTree = async() => {
     dataPermissionList.value = generateTree1(res.data && res.data.length ? res.data : SYSTEM_AGENCY_ROWS)
   }
 }
+// 功能权限树整理：一级模块（label）→ 二级功能点（children，叶子 id 即保存时记录的权限 id）
+// childrenIds 为「本模块下的全部功能点 id」，回显/全选/半选都基于它
 const generateTree2 = (data) => {
   const result = []
   data.forEach(first => {
-    const json = {
+    const points = (first.children || []).map(second => ({
+      id: second.id,
+      label: second.name
+    }))
+    result.push({
       id: first.id,
       label: first.name,
       groupName: first.groupName,
+      groupSort: first.groupSort,
+      sort: first.sort,
       checkAll: false,
       isIndeterminate: false,
       checkedIds: [],
-      childrenIds: [],
-      children: [],
-      groupSort: first.groupSort
-    }
-    first.children.forEach(second => {
-      json.childrenIds.push(second.id)
-      json.children.push({
-        id: second.id,
-        label: second.name
-      })
+      childrenIds: points.map(item => item.id),
+      children: points
     })
-    result.push(json)
   })
   return result
 }
@@ -280,108 +303,30 @@ const createTree = (data, parentId = '0') => {
       children: createTree(data, item.id)
     }))
 }
-const backEndIds = ref([])
 // 获取功能权限树
 const toGetMenuRoleTree = async() => {
   const res = await getMenuRoleTree()
-  let newArr = []
   if (res.code === 10000) {
     // mock 模式下接口无数据，使用演示权限树兜底
-    newArr = generateTree2(createTree(res.data && res.data.length ? res.data : SYSTEM_MENU_TREE_FLAT))
-    // if (localStorage.getItem('account') === 'admin') {
-    //   // 将管理后台的几个权限组装到数组，当admin账户保存权限时，自动带上
-    //   const backEndArr = newArr.filter(item => item.groupName === '管理后台')
-    //   backEndArr.forEach(item => {
-    //     backEndIds.value.push(...item.childrenIds)
-    //   })
-    // }
-    // 除了admin，其余账户都不允许看到管理后台的权限
-    if (localStorage.getItem('account') !== 'admin') {
-      newArr = newArr.filter(item => item.groupName !== '管理后台')
-    }
-    // 按照functionPermissionList数组中的groupName进行排序,
-    // 排序规则是：groupName===基础模块的在前，其次是研究队列，其次是数据大屏，其次是卒中直报
-    newArr.sort((a, b) => {
-      if (a.groupName === '基础模块') {
-        return -1
-      } else if (b.groupName === '基础模块') {
-        return 1
-      } else if (a.groupName === '数据大屏') {
-        return -1
-      } else if (b.groupName === '数据大屏') {
-        return 1
-      } else if (a.groupName === '研究队列') {
-        return -1
-      } else if (b.groupName === '研究队列') {
-        return 1
-      } else if (a.groupName === '卒中直报') {
-        return -1
-      } else if (b.groupName === '卒中直报') {
-        return 1
-      } else {
-        return 0
-      }
-    })
-    // 排序后，将functionPermissionList变为一个新数组，数组元素为checkAll、children、id、isIndeterminate、label,每个数组表示一个模块
+    const newArr = generateTree2(createTree(res.data && res.data.length ? res.data : SYSTEM_MENU_TREE_FLAT))
+    // 分组顺序：按 groupSort（专家端 1 → 管理后台 9），组内按模块 sort 排；sort 稳定，定义顺序即展示顺序
+    newArr.sort((a, b) => (Number(a.groupSort ?? 99) - Number(b.groupSort ?? 99)) || (Number(a.sort ?? 99) - Number(b.sort ?? 99)))
+    // 按 groupName 聚合为分组（first.children = 模块列表）
     const arr = []
     newArr.forEach(item => {
-      const newGroupName = item.groupName
-      const obj = arr.find(item => item.groupName === newGroupName)
+      const obj = arr.find(group => group.groupName === item.groupName)
       if (obj) {
         obj.children.push(item)
       } else {
-        const id = arr.length + 1
         arr.push({
-          id,
-          groupName: newGroupName,
+          id: arr.length + 1,
+          groupName: item.groupName,
           checkAll: false,
           isIndeterminate: false,
           children: [item]
         })
       }
     })
-    console.log('arr', arr)
-    // 对arr[0]里的内容，按照groupSort值的大小排序，由小到大
-    // arr[0].children.sort((a, b) => a.groupSort - b.groupSort)
-    arr.forEach(group => {
-      group.children.sort((a, b) => a.groupSort - b.groupSort)
-    })
-    // 插入：科研管理放到数据分析后
-    // const researchIndex = arr.findIndex(item => item.groupName === '科研管理')
-    // const analysisIndex = arr.findIndex(item => item.groupName === '数据分析')
-    // if (researchIndex > -1 && analysisIndex > -1) {
-    //   arr.splice(analysisIndex + 1, 0, arr.splice(researchIndex, 1)[0])
-    // }
-    // // 获取数据分析对象
-    // const dataAnalysis = arr.find(group => group.groupName === '数据分析')
-    // const newGroup = ['数据整理', '分析方法']
-    // const newObject = {
-    //   checkAll: false,
-    //   checkedIds: [],
-    //   childrenIds: [],
-    //   groupName: '数据分析',
-    //   isIndeterminate: false,
-    //   label: '工程首页',
-    //   id: 'sjfxff',
-    //   children: []
-    // }
-    // newGroup.forEach(item => {
-    //   const obj = dataAnalysis.children.find(child => child.label === item)
-    //   if (obj) {
-    //     newObject.childrenIds.push(obj.id)
-    //     newObject.children.push(obj)
-    //   }
-    // })
-    // console.log(newObject)
-    // // 从dataAnalysis下删除newGroup下所有项，并插入newObject
-    // dataAnalysis.children = dataAnalysis.children.filter(child => !newGroup.includes(child.label))
-    // // 插入到操作日志上部
-    // if (dataAnalysis.children.length > 1) {
-    //   dataAnalysis.children.splice(dataAnalysis.children.length - 1, 0, newObject)
-    // } else {
-    //   dataAnalysis.children.push(newObject)
-    // }
-
     functionPermissionList.value = arr
   }
 }
@@ -425,6 +370,32 @@ const clearPermission = () => {
     })
   })
 }
+// 统一同步功能权限的选中/半选状态：模块 → 分组 → 根节点「全选」
+const syncFunctionStatus = () => {
+  functionPermissionList.value.forEach(group => {
+    group.children.forEach(module => {
+      const total = module.childrenIds.length
+      const picked = module.checkedIds.length
+      if (!total || picked === 0) {
+        module.checkAll = false
+        module.isIndeterminate = false
+      } else if (picked >= total) {
+        module.checkAll = true
+        module.isIndeterminate = false
+      } else {
+        module.checkAll = false
+        module.isIndeterminate = true
+      }
+    })
+    const modules = group.children
+    group.checkAll = modules.length > 0 && modules.every(item => item.checkAll)
+    group.isIndeterminate = !group.checkAll && modules.some(item => item.checkAll || item.isIndeterminate)
+  })
+  const groups = functionPermissionList.value
+  functionPermissionCheckAll.value = groups.length > 0 && groups.every(item => item.checkAll)
+  functionPermissionIsIndeterminate.value = !functionPermissionCheckAll.value && groups.some(item => item.checkAll || item.isIndeterminate)
+}
+
 // 新增
 const newRole = () => {
   clearPermission()
@@ -487,70 +458,40 @@ const handleClickLi = (item, changeLi) => {
 // 确定切换角色
 const confirmHandleClickLi = (item) => {
   isEdit.value = false
+  // 新增时左侧临时插入的「未命名角色」：只移除对象本身，避免刷新列表后误删刚保存的角色
   if (activeRole.value && !activeRole.value.id) {
-    roleList.value.pop()
+    const tempIndex = roleList.value.indexOf(activeRole.value)
+    if (tempIndex > -1) roleList.value.splice(tempIndex, 1)
   }
   clearPermission()
   activeRole.value = item
-  functionPermissionList.value.forEach(firstLevel => {
-    firstLevel.children.forEach(secondLevel => {
-      if (secondLevel.label === '工程首页') {
-        console.log('secondLevel', secondLevel)
-        secondLevel.children.forEach(thirdLevel => {
-          item.menuIdSet.forEach(selectedId => {
-            if (thirdLevel.childrenIds.includes(selectedId)) {
-              thirdLevel.checkedIds.push(selectedId)
-            }
-          })
-          // 控制三级的选中状态和二级的checkedIds
-          // 三级选中
-          if (thirdLevel.checkedIds.length === thirdLevel.childrenIds.length) {
-            thirdLevel.checkAll = true
-            thirdLevel.isIndeterminate = false
-            // 处理二级的选中状态，没有则添加
-            if (!secondLevel.checkedIds.includes(thirdLevel.id)) {
-              secondLevel.checkedIds.push(thirdLevel.id)
-            }
-          } else if (thirdLevel.checkedIds.length > 0) { // 三级半选中，二级不需要处理checkedIds
-            thirdLevel.checkAll = false
-            thirdLevel.isIndeterminate = true
-          } else { // 三级不选中，二级不需要处理checkedIds
-            thirdLevel.checkAll = false
-            thirdLevel.isIndeterminate = false
-          }
-        })
-      } else {
-        item.menuIdSet.forEach(selectedId => {
-          if (secondLevel.childrenIds.includes(selectedId)) {
-            secondLevel.checkedIds.push(selectedId)
-          }
-        })
-      }
-    })
+  const menuPicked = item.menuIdSet || []
+  const agencyPicked = item.agencyIdSet || []
 
-    handleSecondLevelStatusPassive(functionPermissionList.value)
-    functionPermissionList.value.forEach(firstLevel => {
-      handleFirstLevelStatusPassive(firstLevel)
-    })
-    nextTick(() => {
-      handleCheckAllChangePassive('function')
+  // 功能权限回显：只取本模块下的功能点 id
+  functionPermissionList.value.forEach(group => {
+    group.children.forEach(module => {
+      module.checkedIds = module.childrenIds.filter(id => menuPicked.includes(id))
     })
   })
+  syncFunctionStatus()
+
+  // 数据权限回显
   dataPermissionList.value.forEach(firstLevel => {
     firstLevel.children.forEach(secondLevel => {
-      item.agencyIdSet.forEach(selectedId => {
+      agencyPicked.forEach(selectedId => {
         if (secondLevel.childrenIds.includes(selectedId)) {
           secondLevel.checkedIds.push(selectedId)
         }
       })
     })
-    handleSecondLevelStatusPassive(dataPermissionList.value)
-    dataPermissionList.value.forEach(firstLevel => {
-      handleFirstLevelStatusPassive(firstLevel)
-    })
-    nextTick(() => {
-      handleCheckAllChangePassive('data')
-    })
+  })
+  handleSecondLevelStatusPassive(dataPermissionList.value)
+  dataPermissionList.value.forEach(firstLevel => {
+    handleFirstLevelStatusPassive(firstLevel)
+  })
+  nextTick(() => {
+    handleCheckAllChangePassive('data')
   })
 }
 // 编辑研究队列名称
@@ -586,66 +527,64 @@ const cancelEdit = () => {
 }
 // 保存编辑
 const saveEdit = async () => {
-  // if (!roleForm.value.newRoleName || roleForm.value.newRoleName.trim() === '') {
-  //   ElMessage.warning('请填写角色名称')
-  //   return false
-  // }
-  // if (roleForm.value.newRoleName === '未命名角色') {
-  //   ElMessage.warning('不可用此名称')
-  //   return false
-  // }
   myForm.value.validate(async (valid) => {
-    if (valid) {
-      const result = []
-      // 获取到所有的选中的医院列表
-      dataPermissionList.value.forEach(province => {
-        province.children.forEach(city => {
-          city.checkedIds.forEach(agency => {
-            result.push(agency)
-          })
-        })
+    if (!valid) return
+    // 数据权限：勾选的医院
+    const result = []
+    dataPermissionList.value.forEach(province => {
+      province.children.forEach(city => {
+        city.checkedIds.forEach(agency => result.push(agency))
       })
-      const result2 = []
-      // 获取到所有的选中的功能列表
-      functionPermissionList.value.forEach(page => {
-        console.log('page', page)
-        page.children.forEach(city => {
-          if (city.groupName === '数据分析' && city.label !== '数据集库' && city.label !== '工程库' && city.label !== '操作日志') {
-            city.children.forEach(third => {
-              result2.push(...third.checkedIds)
-            })
-          } else {
-            result2.push(...city.checkedIds)
-          }
-        })
+    })
+    // 功能权限：各模块下勾选的功能点 id
+    const result2 = []
+    functionPermissionList.value.forEach(group => {
+      group.children.forEach(module => {
+        result2.push(...(module.checkedIds || []))
       })
-      if (localStorage.getItem('account') === 'admin') {
-        // 管理员账户，将管理后台的权限组装到数组
-        // 判断result2数组中是否已存在backEndIds中的项
-        backEndIds.value.forEach(item => {
-          if (!result2.includes(item)) {
-            result2.push(item)
-          }
-        })
-      }
-      const params = {
-        id: activeRole.value.id,
-        name: roleForm.value.newRoleName,
-        agencyIdSet: result,
-        menuIdSet: result2
-      }
-      let res = ''
+    })
+    const params = {
+      id: activeRole.value.id,
+      name: roleForm.value.newRoleName,
+      agencyIdSet: [...new Set(result)],
+      menuIdSet: [...new Set(result2)]
+    }
+
+    // 演示环境：角色与权限配置落本地存储（接口无数据，不落库刷新即丢）
+    if (isMockMode()) {
+      const list = loadStoredRoles() || JSON.parse(JSON.stringify(SYSTEM_ROLE_ROWS))
       if (!activeRole.value.id) {
-        res = await addRole(params)
+        list.push({ ...params, id: `R${Date.now()}` })
       } else {
-        res = await updateRole(params)
+        const index = list.findIndex(item => item.id === activeRole.value.id)
+        if (index > -1) list[index] = { ...list[index], ...params }
+        else list.push({ ...params })
       }
-      if (res.code === 10000) {
-        await getRoleData()
-        // 高亮新增项
-        activeRole.value = roleList.value.find(item => item.name === roleForm.value.newRoleName)
+      storeRoles(list)
+      await getRoleData()
+      const target = roleList.value.find(item => item.name === params.name) || roleList.value[0]
+      if (target) confirmHandleClickLi(target)
+      else {
+        activeRole.value = null
         isEdit.value = false
       }
+      ElMessage.success('保存成功')
+      return
+    }
+
+    let res = ''
+    if (!activeRole.value.id) {
+      res = await addRole(params)
+    } else {
+      res = await updateRole(params)
+    }
+    if (res.code === 10000) {
+      await getRoleData()
+      // 高亮新增/编辑项
+      activeRole.value = roleList.value.find(item => item.name === roleForm.value.newRoleName) || roleList.value[0] || null
+      isEdit.value = false
+      ElMessage.success('保存成功')
+      if (activeRole.value) confirmHandleClickLi(activeRole.value)
     }
   })
 }
@@ -664,10 +603,16 @@ const toDeleteRole = (obj) => {
     }
   )
     .then(async () => {
-      const params = {
-        id
+      if (isMockMode()) {
+        const list = (loadStoredRoles() || JSON.parse(JSON.stringify(SYSTEM_ROLE_ROWS))).filter(item => item.id !== id)
+        storeRoles(list)
+        await getRoleData()
+        activeRole.value = null
+        if (roleList.value.length > 0) confirmHandleClickLi(roleList.value[0])
+        ElMessage.success('删除成功')
+        return
       }
-      const res = await deleteRole(params)
+      const res = await deleteRole({ id })
       if (res.code === 10000) {
         await getRoleData()
         if (roleList.value.length > 0) {
@@ -675,39 +620,23 @@ const toDeleteRole = (obj) => {
         }
       }
     })
-    .catch(() => {
-      // ElMessage({
-      //   type: 'info',
-      //   message: '删除失败'
-      // })
-    })
+    .catch(() => {})
 }
 
 // 下级改变后，“全部”（根）的全选/全不选
+// 功能权限由 syncFunctionStatus 统一处理，这里只需处理数据权限
 const handleCheckAllChangePassive = (type) => {
   if (type === 'function') {
-    const obj = functionPermissionList.value.filter(item => item.checkAll)
-    if (obj.length === functionPermissionList.value.length) {
-      functionPermissionCheckAll.value = true
-      functionPermissionIsIndeterminate.value = false
-    } else {
-    // 没有全选，看是否有半选
-      const obj2 = functionPermissionList.value.filter(item => item.isIndeterminate || item.checkAll)
-      if (obj2.length > 0) {
-        functionPermissionCheckAll.value = false
-        functionPermissionIsIndeterminate.value = true
-      } else {
-        functionPermissionCheckAll.value = false
-        functionPermissionIsIndeterminate.value = false
-      }
-    }
-  } else if (type === 'data') {
+    syncFunctionStatus()
+    return
+  }
+  if (type === 'data') {
     const obj = dataPermissionList.value.filter(item => item.checkAll)
     if (obj.length === dataPermissionList.value.length) {
       dataPermissionCheckAll.value = true
       dataPermissionIsIndeterminate.value = false
     } else {
-    // 没有全选，看是否有半选
+      // 没有全选，看是否有半选
       const obj2 = dataPermissionList.value.filter(item => item.checkAll || item.isIndeterminate)
       if (obj2.length > 0) {
         dataPermissionCheckAll.value = false
@@ -721,6 +650,17 @@ const handleCheckAllChangePassive = (type) => {
 }
 // 对一级（省、功能模块）的全选/全不选
 const handleFirstLevelCheckAllChange = (val, group, list, type) => {
+  if (type === 'function') {
+    // 分组全选/全不选：组下所有模块的所有功能点一起勾/清
+    group.isIndeterminate = false
+    group.children.forEach(module => {
+      module.checkAll = val
+      module.isIndeterminate = false
+      module.checkedIds = val ? [...module.childrenIds] : []
+    })
+    syncFunctionStatus()
+    return
+  }
   group.isIndeterminate = false
   if (val) {
     const obj = list.find(item => item.id === group.id)
@@ -844,6 +784,14 @@ const handleSecondLevelStatusPassive2 = (obj, first) => {
 }
 // 对二级（市、二级标题）的全选/全不选
 const handleSecondLevelCheckAllChange = (val, secondLevel, firstLevel, type) => {
+  if (type === 'function') {
+    // 模块全选/全不选
+    secondLevel.isIndeterminate = false
+    secondLevel.checkAll = val
+    secondLevel.checkedIds = val ? [...secondLevel.childrenIds] : []
+    syncFunctionStatus()
+    return
+  }
   secondLevel.isIndeterminate = false
   secondLevel.checkedIds = []
   if (val) {
@@ -937,29 +885,11 @@ const handleDataCheckAllChange = (val) => {
   handleCheckAllChange(val, dataPermissionList.value)
 }
 // 三级的具体的小功能变化
-const handleThirdFunctionCheckChange = (checked, third, second, firstLevel) => {
-  if (checked && third.label !== '查看' && third.label !== '查看院内卒中基本数据情况' && third.label !== '查看院内卒中数据预估分析' && third.label !== '查看中心卒中基本数据情况') {
-    // 判断首项查看是否被选中。没有则选中
-    if (!second.checkedIds.includes(second.childrenIds[0])) {
-      second.checkedIds.unshift(second.childrenIds[0])
-      handleSecondLevelStatusPassive(functionPermissionList.value)
-      handleFirstLevelStatusPassive(firstLevel)
-      nextTick(() => {
-        handleCheckAllChangePassive('function')
-      })
-    }
-  } else if (!checked && (third.label === '查看')) {
-    // 判断首项查看是否被选中。不选中，则也取消其他兄弟项的选中
-    if (!second.checkedIds.includes(second.childrenIds[0])) {
-      second.checkedIds = []
-      handleSecondLevelStatusPassive(functionPermissionList.value)
-      handleFirstLevelStatusPassive(firstLevel)
-      nextTick(() => {
-        handleCheckAllChangePassive('function')
-      })
-    }
-  }
+// 功能点勾选变化：el-checkbox-group 已更新模块 checkedIds，这里刷新模块/分组/全选状态
+const handleThirdFunctionCheckChange = () => {
+  syncFunctionStatus()
 }
+
 // 四级的具体的小功能变化
 const handleFourthFunctionCheckChange = (checked, fourth, third, second, first) => {
   if (checked) {
@@ -1014,14 +944,8 @@ const handleFourthFunctionCheckChange = (checked, fourth, third, second, first) 
   // })
 }
 // 选中功能变化
-const handleCheckedFunctionChange = (value) => {
-  handleSecondLevelStatusPassive(functionPermissionList.value)
-  functionPermissionList.value.forEach(firstLevel => {
-    handleFirstLevelStatusPassive(firstLevel)
-  })
-  nextTick(() => {
-    handleCheckAllChangePassive('function')
-  })
+const handleCheckedFunctionChange = () => {
+  syncFunctionStatus()
 }
 </script>
 

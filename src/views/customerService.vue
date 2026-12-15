@@ -16,11 +16,16 @@
           <span class="convAvatar">{{ (conv.expertName || '专').slice(0, 1) }}</span>
           <div class="convMain">
             <div class="convTop">
-              <span class="convName">{{ conv.expertName }}</span>
-              <span class="convTime">{{ shortTime(lastTimeOf(conv)) }}</span>
+              <div class="convTitle">
+                <span class="convName">{{ conv.expertName }}</span>
+                <span class="convOrg" :title="`${conv.hospitalName || '-'} · ${conv.deptName || '-'}`">
+                  {{ conv.hospitalName || '-' }} · {{ conv.deptName || '-' }}
+                </span>
+              </div>
             </div>
             <div class="convBottom">
               <span class="convSnippet">{{ snippetOf(conv) }}</span>
+              <span class="convTime">{{ shortTime(lastTimeOf(conv)) }}</span>
               <em v-if="unreadOf(conv)" class="convBadge">{{ unreadOf(conv) > 99 ? '99+' : unreadOf(conv) }}</em>
             </div>
           </div>
@@ -292,18 +297,32 @@ const handleSend = () => {
     justify-content: space-between;
     gap: 8px;
 
+    .convTitle {
+      display: flex;
+      overflow: hidden;
+      align-items: baseline;
+      min-width: 0;
+      gap: 6px;
+    }
+
     .convName {
+      flex: none;
       font-weight: 600;
       font-size: 13.5px;
       color: var(--theme-text);
+      white-space: nowrap;
     }
 
-    .convTime {
-      flex: none;
+    // 专家姓名右侧：所属医院 · 科室
+    .convOrg {
+      overflow: hidden;
+      min-width: 0;
       font-size: 11.5px;
       color: var(--theme-text-3);
-      font-variant-numeric: tabular-nums;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
+
   }
 
   .convBottom {
@@ -319,6 +338,13 @@ const handleSend = () => {
       color: var(--theme-text-3);
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .convTime {
+      flex: none;
+      font-size: 11.5px;
+      color: var(--theme-text-3);
+      font-variant-numeric: tabular-nums;
     }
 
     .convBadge {

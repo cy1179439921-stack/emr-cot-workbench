@@ -109,15 +109,6 @@ const routes = [
         icon: 'icon-laowujiesuan',
         component: () => import('../components/cot/laborSettlement.vue')
       },
-      // 客服管理：管理后台与专家端「小源客服助手」的会话
-      {
-        name: 'customerService',
-        path: '/customerService',
-        title: '客服管理',
-        type: 0,
-        icon: 'icon-xiaoxi',
-        component: () => import('../views/customerService.vue')
-      },
       // 消息通知：两端共用同一页，专家端由顶栏铃铛、管理后台由侧栏底部进入
       {
         name: 'messageCenter',
@@ -281,6 +272,15 @@ const routes = [
           }
         ]
 
+      },
+      // 客服管理：管理后台与专家端「小源客服助手」的会话
+      {
+        name: 'customerService',
+        path: '/customerService',
+        title: '客服管理',
+        type: 0,
+        icon: 'icon-xiaoxi',
+        component: () => import('../views/customerService.vue')
       },
       {
         name: 'manage',

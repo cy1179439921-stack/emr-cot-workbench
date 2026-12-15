@@ -325,30 +325,124 @@ export const SYSTEM_USER_ROWS = [
   { id: 'U7', account: 'sunli', userName: '孙丽', phone: '13100002222', userSourceDesc: '院内专家', agencyName: '演示医院', departmentName: '心内科', departmentManager: false, roleNames: '标注专家', enableStatus: 2 }
 ]
 
-// 角色列表
-export const SYSTEM_ROLE_ROWS = [
-  { id: 'R1', name: '系统管理员' },
-  { id: 'R2', name: '标注专家' },
-  { id: 'R3', name: '复核专家' },
-  { id: 'R4', name: '审核专家' }
+// 功能权限树（扁平结构，父节点 parentId='0'）
+// 分组：专家端（groupSort 1）/ 管理后台（groupSort 9）
+// 一级节点 = 功能模块，二级节点 = 模块下的功能点（叶子节点，角色保存时记录的就是叶子 id）
+export const SYSTEM_MENU_TREE_FLAT = [
+  // ===================== 专家端 =====================
+  { id: 'E0', parentId: '0', name: '个人首页', groupName: '专家端', groupSort: 1, sort: 1 },
+  { id: 'E0-1', parentId: 'E0', name: '查看工作台', sort: 1 },
+  { id: 'E0-2', parentId: 'E0', name: '消息通知', sort: 2 },
+  { id: 'E0-3', parentId: 'E0', name: '查看待办与任务进度', sort: 3 },
+
+  { id: 'E1', parentId: '0', name: '入驻申请', groupName: '专家端', groupSort: 1, sort: 2 },
+  { id: 'E1-1', parentId: 'E1', name: '查看申请表', sort: 1 },
+  { id: 'E1-2', parentId: 'E1', name: '填写申请资料', sort: 2 },
+  { id: 'E1-3', parentId: 'E1', name: '暂存申请', sort: 3 },
+  { id: 'E1-4', parentId: 'E1', name: '提交审核', sort: 4 },
+
+  { id: 'E2', parentId: '0', name: '标注工作台', groupName: '专家端', groupSort: 1, sort: 3 },
+  { id: 'E2-1', parentId: 'E2', name: '病历列表', sort: 1 },
+  { id: 'E2-2', parentId: 'E2', name: '当前任务进度', sort: 2 },
+  { id: 'E2-3', parentId: 'E2', name: '开始标注', sort: 3 },
+  { id: 'E2-4', parentId: 'E2', name: '暂存', sort: 4 },
+  { id: 'E2-5', parentId: 'E2', name: '提交审核', sort: 5 },
+  { id: 'E2-6', parentId: 'E2', name: '重新标注', sort: 6 },
+  { id: 'E2-7', parentId: 'E2', name: '查看审核意见', sort: 7 },
+
+  { id: 'E3', parentId: '0', name: '劳务签署', groupName: '专家端', groupSort: 1, sort: 4 },
+  { id: 'E3-1', parentId: 'E3', name: '查看合同', sort: 1 },
+  { id: 'E3-2', parentId: 'E3', name: '签署前信息核对', sort: 2 },
+  { id: 'E3-3', parentId: 'E3', name: '签署协议', sort: 3 },
+  { id: 'E3-4', parentId: 'E3', name: '查看协议', sort: 4 },
+  { id: 'E3-5', parentId: 'E3', name: '填写签约资料', sort: 5 },
+
+  { id: 'E4', parentId: '0', name: '劳务结算', groupName: '专家端', groupSort: 1, sort: 5 },
+  { id: 'E4-1', parentId: 'E4', name: '结算单列表', sort: 1 },
+  { id: 'E4-2', parentId: 'E4', name: '结算单详情', sort: 2 },
+  { id: 'E4-3', parentId: 'E4', name: '提交结算申请', sort: 3 },
+  { id: 'E4-4', parentId: 'E4', name: '确认结算', sort: 4 },
+  { id: 'E4-5', parentId: 'E4', name: '查看结算明细', sort: 5 },
+
+  // ===================== 管理后台 =====================
+  { id: 'A0', parentId: '0', name: '数据分析', groupName: '管理后台', groupSort: 9, sort: 1 },
+  { id: 'A0-1', parentId: 'A0', name: '概况总览', sort: 1 },
+  { id: 'A0-2', parentId: 'A0', name: '入驻申请统计', sort: 2 },
+  { id: 'A0-3', parentId: 'A0', name: '劳务签署统计', sort: 3 },
+  { id: 'A0-4', parentId: 'A0', name: '标注项目统计', sort: 4 },
+  { id: 'A0-5', parentId: 'A0', name: '结算申请统计', sort: 5 },
+
+  { id: 'A1', parentId: '0', name: '客服管理', groupName: '管理后台', groupSort: 9, sort: 2 },
+  { id: 'A1-1', parentId: 'A1', name: '会话列表', sort: 1 },
+  { id: 'A1-2', parentId: 'A1', name: '回复消息', sort: 2 },
+  { id: 'A1-3', parentId: 'A1', name: '发送图片', sort: 3 },
+
+  { id: 'A2', parentId: '0', name: '标注项目管理', groupName: '管理后台', groupSort: 9, sort: 3 },
+  { id: 'A2-1', parentId: 'A2', name: '项目池', sort: 1 },
+  { id: 'A2-2', parentId: 'A2', name: '新建项目', sort: 2 },
+  { id: 'A2-3', parentId: 'A2', name: '文件管理', sort: 3 },
+  { id: 'A2-4', parentId: 'A2', name: '分配标注', sort: 4 },
+  { id: 'A2-5', parentId: 'A2', name: '任务管理', sort: 5 },
+  { id: 'A2-6', parentId: 'A2', name: '审核标注', sort: 6 },
+
+  { id: 'A3', parentId: '0', name: '入驻专家管理', groupName: '管理后台', groupSort: 9, sort: 4 },
+  { id: 'A3-1', parentId: 'A3', name: '专家列表', sort: 1 },
+  { id: 'A3-2', parentId: 'A3', name: '查看申请资料', sort: 2 },
+  { id: 'A3-3', parentId: 'A3', name: '审核通过', sort: 3 },
+  { id: 'A3-4', parentId: 'A3', name: '审核驳回', sort: 4 },
+
+  { id: 'A4', parentId: '0', name: '劳务合同管理', groupName: '管理后台', groupSort: 9, sort: 5 },
+  { id: 'A4-1', parentId: 'A4', name: '合同列表', sort: 1 },
+  { id: 'A4-2', parentId: 'A4', name: '合同详情', sort: 2 },
+  { id: 'A4-3', parentId: 'A4', name: '编辑合同信息', sort: 3 },
+  { id: 'A4-4', parentId: 'A4', name: '发起劳务签署', sort: 4 },
+  { id: 'A4-5', parentId: 'A4', name: '查看合同', sort: 5 },
+
+  { id: 'A5', parentId: '0', name: '结算单管理', groupName: '管理后台', groupSort: 9, sort: 6 },
+  { id: 'A5-1', parentId: 'A5', name: '结算单列表', sort: 1 },
+  { id: 'A5-2', parentId: 'A5', name: '结算单详情', sort: 2 },
+  { id: 'A5-3', parentId: 'A5', name: '批量提交', sort: 3 },
+  { id: 'A5-4', parentId: 'A5', name: '批量打款', sort: 4 },
+  { id: 'A5-5', parentId: 'A5', name: '归档结算单', sort: 5 },
+  { id: 'A5-6', parentId: 'A5', name: '导出结算单', sort: 6 },
+
+  { id: 'A6', parentId: '0', name: '系统管理', groupName: '管理后台', groupSort: 9, sort: 7 },
+  { id: 'A6-1', parentId: 'A6', name: '用户管理', sort: 1 },
+  { id: 'A6-2', parentId: 'A6', name: '科室管理', sort: 2 },
+  { id: 'A6-3', parentId: 'A6', name: '医院管理', sort: 3 },
+  { id: 'A6-4', parentId: 'A6', name: '角色权限管理', sort: 4 },
+  { id: 'A6-5', parentId: 'A6', name: '配置管理', sort: 5 }
 ]
 
-// 功能权限树（扁平结构，父节点 parentId='0'）
-export const SYSTEM_MENU_TREE_FLAT = [
-  { id: 'M1', parentId: '0', name: '标注工作台', groupName: '基础模块', groupSort: 1, sort: 1 },
-  { id: 'M1-1', parentId: 'M1', name: '查看病历', sort: 1 },
-  { id: 'M1-2', parentId: 'M1', name: '开始校对', sort: 2 },
-  { id: 'M1-3', parentId: 'M1', name: '暂存与提交', sort: 3 },
-  { id: 'M2', parentId: '0', name: '标注管理', groupName: '基础模块', groupSort: 1, sort: 2 },
-  { id: 'M2-1', parentId: 'M2', name: '病历池查看', sort: 1 },
-  { id: 'M2-2', parentId: 'M2', name: '任务管理', sort: 2 },
-  { id: 'M3', parentId: '0', name: '我的工作台', groupName: '基础模块', groupSort: 1, sort: 3 },
-  { id: 'M3-1', parentId: 'M3', name: '继续标注', sort: 1 },
-  { id: 'M3-2', parentId: 'M3', name: '历史任务查看', sort: 2 },
-  { id: 'M4', parentId: '0', name: '劳务管理', groupName: '基础模块', groupSort: 1, sort: 4 },
-  { id: 'M4-1', parentId: 'M4', name: '劳务签署', sort: 1 },
-  { id: 'M4-2', parentId: 'M4', name: '劳务结算', sort: 2 },
-  { id: 'M5', parentId: '0', name: '系统管理', groupName: '管理后台', groupSort: 9, sort: 5 },
-  { id: 'M5-1', parentId: 'M5', name: '用户管理', sort: 1 },
-  { id: 'M5-2', parentId: 'M5', name: '角色权限管理', sort: 2 }
+// 按模块前缀取出该模块下的全部功能点 id（给演示角色配默认权限用）
+const menuLeafIds = (prefixes) => SYSTEM_MENU_TREE_FLAT
+  .filter(item => item.parentId !== '0' && prefixes.some(prefix => String(item.id).startsWith(`${prefix}-`)))
+  .map(item => item.id)
+
+// 角色列表：带默认已授权限（menuIdSet 功能权限 / agencyIdSet 数据权限），选中角色时回显勾选
+export const SYSTEM_ROLE_ROWS = [
+  {
+    id: 'R1',
+    name: '系统管理员',
+    menuIdSet: menuLeafIds(['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6']),
+    agencyIdSet: ['A1', 'A2', 'A3']
+  },
+  {
+    id: 'R2',
+    name: '标注专家',
+    menuIdSet: menuLeafIds(['E0', 'E1', 'E2', 'E3', 'E4']),
+    agencyIdSet: ['A1']
+  },
+  {
+    id: 'R3',
+    name: '复核专家',
+    menuIdSet: menuLeafIds(['E0', 'E2', 'E3', 'E4', 'A0', 'A2']),
+    agencyIdSet: ['A1', 'A2']
+  },
+  {
+    id: 'R4',
+    name: '审核专家',
+    menuIdSet: menuLeafIds(['E0', 'E2', 'E3', 'E4', 'A0']),
+    agencyIdSet: ['A1', 'A2', 'A3']
+  }
 ]
