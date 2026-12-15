@@ -262,35 +262,43 @@
       />
     </template>
 
-    <!-- 签署前检查清单：确认身份证、银行卡、手机号无误后再进入签署 -->
+    <!-- 签署前核对：再次确认银行卡信息（开户人姓名 / 银行卡号 / 开户支行 / 预留手机号） -->
     <el-dialog
       v-model="signCheckVisible"
-      title="签署前请核对以下信息"
+      title="请再次确认银行卡信息"
       width="460px"
       :close-on-click-modal="false"
       class="signCheckDialog"
       append-to-body
     >
-      <p class="scTip">请确认以下三项信息与本人一致，如有错误请先回到「资料填写」修改。</p>
+      <p class="scTip">请确认以下银行卡信息与本人一致，若银行卡信息有误请联系工作人员修改。</p>
       <ul class="scList">
         <li class="scItem">
           <span class="scNo">1</span>
           <div class="scBody">
-            <span class="scLabel">身份证号</span>
-            <strong class="scValue">{{ maskId(record.idNumber) }}</strong>
+            <span class="scLabel">开户人姓名</span>
+            <strong class="scValue">{{ record.accountName || '-' }}</strong>
           </div>
           <i class="iconfont icon-duihao scCheck"></i>
         </li>
         <li class="scItem">
           <span class="scNo">2</span>
           <div class="scBody">
-            <span class="scLabel">银行卡</span>
-            <strong class="scValue">{{ maskBankCard(record.bankCard) }}<em v-if="record.accountName"> · {{ record.accountName }}</em></strong>
+            <span class="scLabel">银行卡号</span>
+            <strong class="scValue">{{ maskBankCard(record.bankCard) }}</strong>
           </div>
           <i class="iconfont icon-duihao scCheck"></i>
         </li>
         <li class="scItem">
           <span class="scNo">3</span>
+          <div class="scBody">
+            <span class="scLabel">开户支行</span>
+            <strong class="scValue">{{ record.bankBranch || '-' }}</strong>
+          </div>
+          <i class="iconfont icon-duihao scCheck"></i>
+        </li>
+        <li class="scItem">
+          <span class="scNo">4</span>
           <div class="scBody">
             <span class="scLabel">预留手机号</span>
             <strong class="scValue">{{ maskPhone(record.reservedPhone) }}</strong>
@@ -298,7 +306,7 @@
           <i class="iconfont icon-duihao scCheck"></i>
         </li>
       </ul>
-      <el-checkbox v-model="signChecked" class="scAgree">我已核对以上信息与本人一致</el-checkbox>
+      <el-checkbox v-model="signChecked" class="scAgree">我已确认以上银行卡信息与本人一致</el-checkbox>
       <template #footer>
         <el-button @click="signCheckVisible = false">取 消</el-button>
         <el-button type="primary" :disabled="!signChecked" @click="confirmSign">确认无误，去签署</el-button>
@@ -659,11 +667,6 @@ const signCheckVisible = ref(false)
 const signChecked = ref(false)
 
 // 脱敏展示
-const maskId = (value) => {
-  const text = String(value || '')
-  if (text.length <= 8) return text || '—'
-  return `${text.slice(0, 4)}${'*'.repeat(text.length - 8)}${text.slice(-4)}`
-}
 const maskBankCard = (value) => {
   const text = String(value || '').replace(/\s/g, '')
   if (text.length <= 8) return text || '—'

@@ -70,7 +70,7 @@
 
               <div class="headerBtns">
                 <el-button
-                  v-if="isPendingStatus && (!needCheckPermission || hadPermissionList.includes('发起劳务签署'))"
+                  v-if="!needCheckPermission || hadPermissionList.includes('发起劳务签署')"
                   class="lineBtn blueLine editContractBtn"
                   @click="openContractEdit">
                   <i class="iconfont icon-bianji"></i>
@@ -227,29 +227,29 @@
       <el-button class="btnDownload" type="primary" :loading="signLoading" @click="handleSign">发起劳务签署</el-button>
     </footer>
 
-    <!-- 待发起：编辑劳务签署基础信息与银行卡信息 -->
+    <!-- 所有状态可编辑：仅劳务签约银行卡信息可改，其余字段只读展示 -->
     <el-dialog
       v-model="editVisible"
-      title="编辑劳务签署信息"
+      title="编辑劳务签约银行卡信息"
       width="640px"
       :close-on-click-modal="false"
       append-to-body
       class="contractEditDialog"
     >
       <el-form ref="editFormRef" :model="editForm" :rules="editRules" label-width="110px" class="contractEditForm">
-        <p class="editGroupTitle">劳务签署基础信息</p>
+        <p class="editGroupTitle">劳务签署基础信息<em class="editGroupHint">（不可修改）</em></p>
         <div class="editGrid">
-          <el-form-item label="专家姓名" prop="expertName">
-            <el-input v-model.trim="editForm.expertName" placeholder="请填写专家姓名" maxlength="20" />
+          <el-form-item label="专家姓名">
+            <el-input v-model="editForm.expertName" disabled />
           </el-form-item>
-          <el-form-item label="手机号" prop="expertPhone">
-            <el-input v-model.trim="editForm.expertPhone" placeholder="请填写手机号" maxlength="11" />
+          <el-form-item label="手机号">
+            <el-input v-model="editForm.expertPhone" disabled />
           </el-form-item>
-          <el-form-item label="医院名称" prop="hospitalName">
-            <el-input v-model.trim="editForm.hospitalName" placeholder="请填写医院名称" maxlength="40" />
+          <el-form-item label="医院名称">
+            <el-input v-model="editForm.hospitalName" disabled />
           </el-form-item>
-          <el-form-item label="身份证号" prop="idCardNo">
-            <el-input v-model.trim="editForm.idCardNo" placeholder="请填写身份证号" maxlength="18" />
+          <el-form-item label="身份证号">
+            <el-input v-model="editForm.idCardNo" disabled />
           </el-form-item>
         </div>
         <p class="editGroupTitle">劳务签约银行卡信息</p>
@@ -576,9 +576,8 @@ const applyDemoDetail = () => {
   remarkList.value = demo.remarkList || []
   applyContractEditOverlay()
 }
-// ===== 待发起：编辑基础信息与银行卡信息 =====
+// ===== 编辑：所有状态均可修改劳务签约银行卡信息（其余字段只读） =====
 const CONTRACT_EDIT_KEY = 'cot-contract-edits'
-const isPendingStatus = computed(() => infoObj.value.contractStatus === 'PENDING')
 const editVisible = ref(false)
 const editFormRef = ref(null)
 const editForm = reactive({
@@ -591,11 +590,8 @@ const editForm = reactive({
   bankBranch: '',
   bankPhone: ''
 })
+// 仅银行卡信息参与校验与保存，基础信息只读不可修改
 const editRules = {
-  expertName: [{ required: true, message: '请填写专家姓名', trigger: 'blur' }],
-  expertPhone: [{ required: true, message: '请填写手机号', trigger: 'blur' }, { pattern: /^1[3-9]\d{9}$/, message: '手机号需为 11 位数字', trigger: 'blur' }],
-  hospitalName: [{ required: true, message: '请填写医院名称', trigger: 'blur' }],
-  idCardNo: [{ required: true, message: '请填写身份证号', trigger: 'blur' }, { pattern: /^\d{17}[\dXx]$/, message: '身份证号格式不正确', trigger: 'blur' }],
   accountName: [{ required: true, message: '请填写开户人姓名', trigger: 'blur' }],
   bankAccountId: [{ required: true, message: '请填写银行卡号', trigger: 'blur' }, { pattern: /^\d{16,19}$/, message: '银行卡号应为 16-19 位数字', trigger: 'blur' }],
   bankBranch: [{ required: true, message: '请填写开户支行', trigger: 'blur' }],
@@ -633,7 +629,13 @@ const saveContractEdit = async () => {
   } catch (e) {
     return
   }
-  const patch = { ...editForm }
+  // 只保存银行卡 4 项，基础信息不可修改
+  const patch = {
+    accountName: editForm.accountName,
+    bankAccountId: editForm.bankAccountId,
+    bankBranch: editForm.bankBranch,
+    bankPhone: editForm.bankPhone
+  }
   infoObj.value = { ...infoObj.value, ...patch }
   try {
     const all = readContractEdits()
@@ -643,7 +645,9 @@ const saveContractEdit = async () => {
     // 本地存储不可用时忽略，仅当前页生效
   }
   editVisible.value = false
-  ElMessage.success('已保存，可继续发起劳务签署')
+  // 待发起/已过期保存后可继续发起签署；其余状态仅提示保存成功
+  const canContinueSign = ['PENDING', 'EXPIRED'].includes(infoObj.value.contractStatus)
+  ElMessage.success(canContinueSign ? '已保存，可继续发起劳务签署' : '保存成功')
 }
 
 const getContractDetailFn = () => {
@@ -1132,6 +1136,13 @@ onMounted(() => {
     font-size: 14px;
     line-height: 18px;
     color: var(--theme-text, #1f2a44);
+
+    .editGroupHint {
+      font-style: normal;
+      font-weight: 400;
+      font-size: 12px;
+      color: var(--theme-text-3, #8b98b0);
+    }
   }
 
   .editGrid {

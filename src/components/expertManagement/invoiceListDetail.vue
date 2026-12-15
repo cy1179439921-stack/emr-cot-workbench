@@ -30,10 +30,6 @@
             <SvgIcon iconName="icon-duihao" class="icon-check" />
             <span>薪酬核算</span>
           </el-anchor-link>
-          <el-anchor-link href="#expertConfirm">
-            <SvgIcon iconName="icon-duihao" class="icon-check" />
-            <span>专家确认</span>
-          </el-anchor-link>
           <el-anchor-link href="#accountInfo">
             <SvgIcon iconName="icon-duihao" class="icon-check" />
             <span>收款账户信息</span>
@@ -152,27 +148,7 @@
             </div>
           </div>
 
-          <!-- 3. 专家确认 -->
-          <div id="expertConfirm" class="cardBlock">
-            <div class="cardTitle">
-              <span class="blueBar"></span>
-              专家确认
-            </div>
-            <div class="gridRow">
-              <div class="gridCol">
-                <span class="requiredMark">*</span>
-                <span class="label">专家是否确认：</span>
-                <span class="val">{{ baseInfo.expertConfirmedStatusDesc||'-' }}</span>
-              </div>
-              <div class="gridCol" v-if="baseInfo.expertConfirmedStatus==='REJECTED'">
-                <span class="requiredMark">*</span>
-                <span class="label">专家驳回原因：</span>
-                <span class="val">{{ baseInfo.expertRejectReason ||'-'}}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 4. 收款账户信息 -->
+          <!-- 3. 收款账户信息 -->
           <div id="accountInfo" class="cardBlock">
             <div class="cardTitle">
               <span class="blueBar"></span>
@@ -208,7 +184,7 @@
             </div>
           </div>
 
-          <!-- 5. 打款信息 -->
+          <!-- 4. 打款信息 -->
           <div id="paymentInfo" class="cardBlock">
             <div class="cardTitle">
               <span class="blueBar"></span>
